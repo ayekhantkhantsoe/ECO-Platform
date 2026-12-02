@@ -68,5 +68,130 @@
     "adminCustomers": "Customers",
     "adminSettings": "Settings",
     "adminAudit": "Audit log"
+  },
+  "auth": {
+    "common": {
+      "working": "One moment…"
+    },
+    "fields": {
+      "fullName": "Full name",
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "confirmPassword": "Type it again",
+      "show": "Show",
+      "hide": "Hide",
+      "showPasswordLabel": "Show password",
+      "hidePasswordLabel": "Hide password"
+    },
+    "rules": {
+      "length": "At least 8 characters",
+      "letterAndNumber": "A letter (A–Z) and a number",
+      "done": "done",
+      "notYet": "not yet",
+      "match": "Passwords match"
+    },
+    "signIn": {
+      "metaTitle": "Sign in",
+      "title": "Sign in to ECO",
+      "gateTitle": "Sign in to check out",
+      "gateBody": "Your bag is saved. We add it to your account as soon as you sign in.",
+      "newHere": "New here?",
+      "createAccount": "Create an account",
+      "forgot": "Forgot password?",
+      "resetLink": "Reset your password",
+      "submit": "Sign in",
+      "linkHint": "If you already confirmed your email, just sign in below."
+    },
+    "signUp": {
+      "metaTitle": "Create account",
+      "title": "Create your account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "marketing": "Email me group deals and offers. You can stop any time.",
+      "submit": "Create account"
+    },
+    "verify": {
+      "metaTitle": "Check your email",
+      "title": "Check your email",
+      "body": "We sent a link to <email></email>. Open it to finish creating your account.",
+      "bodyNoEmail": "We sent you a link. Open it to finish creating your account.",
+      "bagSaved": "Your bag stays saved while you verify.",
+      "continue": "I’ve verified · continue",
+      "resend": "Resend link",
+      "resendIn": "Resend link in {seconds}s",
+      "resent": "We sent a new link.",
+      "help": "Can’t find it? Check spam or promotions.",
+      "wrongEmail": "Wrong address?",
+      "changeEmail": "Change email"
+    },
+    "forgot": {
+      "metaTitle": "Reset your password",
+      "title": "Reset your password",
+      "body": "Enter the email you use for ECO. We’ll send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "sentTitle": "Check your email",
+      "sentBody": "If an account uses <email></email>, a reset link is on its way. The link works once.",
+      "requestNew": "Send a new link",
+      "socialHint": "Signed up with Apple, Google or your phone? You don’t have a password. Use that option to sign in.",
+      "backToSignIn": "Back to sign in"
+    },
+    "reset": {
+      "metaTitle": "Choose a new password",
+      "title": "Choose a new password",
+      "signOutOthers": "Sign me out on other devices",
+      "submit": "Save and sign in"
+    },
+    "account": {
+      "signedInAs": "Signed in as <name></name>",
+      "signOut": "Sign out"
+    },
+    "legal": {
+      "agree": "By continuing you agree to ECO’s <terms>Terms</terms> and <privacy>Privacy Policy</privacy>."
+    },
+    "errors": {
+      "invalidCredentials": "That email and password don’t match. Check them and try again, or",
+      "emailInvalid": "Enter an email address, like name@example.com.",
+      "passwordRequired": "Enter your password.",
+      "passwordWeak": "Use at least 8 characters with a letter and a number.",
+      "passwordMismatch": "The passwords don’t match.",
+      "samePassword": "Choose a password you haven’t used before.",
+      "nameRequired": "Enter your name.",
+      "rateLimited": "Too many attempts. Wait a minute and try again.",
+      "linkExpired": "This link has expired or was already used.",
+      "accountMayExist": "If you already have an account, sign in or reset your password.",
+      "notConfigured": "Sign-in isn’t set up yet: add the Supabase settings to .env.local.",
+      "generic": "Something went wrong. Please try again.",
+      "oauthFailed": "Google sign-in didn’t finish. Try again, or use your email.",
+      "phoneInvalid": "Enter a valid mobile number for the country you picked.",
+      "codeInvalid": "That code is wrong or has expired. Check the SMS, or resend the code.",
+      "smsFailed": "We couldn’t send an SMS to this number. Check it, or use your email instead."
+    },
+    "providers": {
+      "google": "Continue with Google",
+      "orWithEmail": "or with email",
+      "phone": "Continue with phone number"
+    },
+    "phone": {
+      "metaTitle": "Sign in with phone",
+      "step": "Step {step} of 2",
+      "numberTitle": "What’s your phone number?",
+      "numberBody": "We’ll text you a 6-digit code. New numbers get an account automatically.",
+      "country": "Country",
+      "number": "Mobile number",
+      "smsRates": "Standard SMS rates may apply.",
+      "sendCode": "Send code",
+      "codeTitle": "Enter the 6-digit code",
+      "codeBody": "Sent by SMS to <phone></phone>.",
+      "code": "SMS code",
+      "verify": "Verify and continue",
+      "didntGetIt": "Didn’t get it?",
+      "resend": "Resend code",
+      "resendIn": "Resend code in {seconds}s",
+      "changeNumber": "Use a different number",
+      "neverShare": "ECO will never ask for this code by phone or chat. Don’t share it with anyone.",
+      "preferEmail": "Prefer email?",
+      "useEmail": "Sign in with email"
+    }
   }
 }

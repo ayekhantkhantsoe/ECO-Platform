@@ -33,13 +33,20 @@ enum ProductStatus {
   ARCHIVED
 }
 
+/// Created on the first authenticated API call (UsersService.resolveFromClaims).
+/// Email and phone mirror Supabase Auth; either can be missing (phone-only or email-only sign-in).
 model User {
-  id        String   @id @db.Uuid
-  email     String   @unique
-  role      Role     @default(CUSTOMER)
-  locale    String   @default("en")
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  id             String   @id @db.Uuid
+  email          String?  @unique
+  /// E.164, e.g. "+971501234567"
+  phone          String?  @unique
+  fullName       String?
+  role           Role     @default(CUSTOMER)
+  locale         String   @default("en")
+  /// Consent for marketing email, captured at sign-up; never pre-ticked.
+  marketingOptIn Boolean  @default(false)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
 
   addresses Address[]
   cart      Cart?

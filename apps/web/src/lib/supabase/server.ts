@@ -7,8 +7,7 @@ import { publicEnv } from '@/lib/env';
 
 /**
  * Supabase client for Server Components / Server Actions. Reads the session from cookies.
- * TODO(auth): add session refresh to src/proxy.ts (chain with the next-intl middleware)
- * when sign-in is implemented.
+ * The session cookie is refreshed in src/proxy.ts on every page request.
  */
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
