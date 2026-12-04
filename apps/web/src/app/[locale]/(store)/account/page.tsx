@@ -1,15 +1,7 @@
-import { Suspense } from 'react';
+import { redirect } from '@/i18n/navigation';
+import { getLocale } from 'next-intl/server';
 
-import { AccountSummary } from '@/components/auth/account-summary';
-import { PagePlaceholder } from '@/components/layout/page-placeholder';
-
-export default function AccountPage() {
-  return (
-    <>
-      <PagePlaceholder titleKey="account" specRef="§2 sitemap" />
-      <Suspense fallback={<div className="h-20 rounded-xl bg-muted" />}>
-        <AccountSummary />
-      </Suspense>
-    </>
-  );
+/** /account opens on the profile (U1). */
+export default async function AccountPage() {
+  redirect({ href: '/account/profile', locale: await getLocale() });
 }

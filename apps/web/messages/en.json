@@ -26,7 +26,8 @@
     "assistance": "Assistance",
     "operations": "Operations",
     "settings": "Settings",
-    "backToStore": "Back to store"
+    "backToStore": "Back to store",
+    "bagWithCount": "Bag, {count, plural, one {# item} other {# items}}"
   },
   "pages": {
     "home": "Good finds. Better together.",
@@ -193,5 +194,294 @@
       "preferEmail": "Prefer email?",
       "useEmail": "Sign in with email"
     }
+  },
+  "catalog": {
+    "resultsFor": "Results for “{q}”",
+    "allProducts": "All products",
+    "count": "{count, plural, =0 {No products} one {# product} other {# products}}",
+    "loadError": "We couldn't load these products.",
+    "retry": "Try again",
+    "productsLabel": "Products",
+    "noneWithFilters": "No products match these filters.",
+    "showing": "Showing {shown} of {total} products",
+    "showMore": "Show more",
+    "card": {
+      "salePrice": "Sale price",
+      "formerPrice": "Was",
+      "soldOut": "Sold out",
+      "fewLeft": "Only {count} left",
+      "colors": "{count} colours"
+    },
+    "filters": {
+      "title": "Filters",
+      "clearAll": "Clear all",
+      "price": "Price (AED)",
+      "min": "Min",
+      "max": "Max",
+      "apply": "Apply",
+      "size": "Size",
+      "color": "Colour",
+      "brand": "Brand",
+      "availability": "Availability",
+      "inStock": "In stock only",
+      "open": "Filters",
+      "openWithCount": "Filters ({count})",
+      "close": "Close filters",
+      "description": "Choose filters, then show the results.",
+      "showResults": "Show results"
+    },
+    "sort": {
+      "label": "Sort by",
+      "apply": "Sort",
+      "relevance": "Most relevant",
+      "newest": "Newest",
+      "price_asc": "Price: low to high",
+      "price_desc": "Price: high to low"
+    },
+    "chips": {
+      "label": "Applied filters",
+      "remove": "Remove filter: {label}",
+      "size": "Size {value}",
+      "priceBetween": "AED {min}–{max}",
+      "priceFrom": "AED {min} and up",
+      "priceTo": "Up to AED {max}"
+    },
+    "empty": {
+      "title": "No products here yet",
+      "titleFor": "No results for “{q}”",
+      "didYouMean": "Did you mean <link>{suggestion}</link>?",
+      "tipSpelling": "Check the spelling",
+      "tipShorter": "Try a shorter or more general word",
+      "tipLanguage": "Search in English or Arabic",
+      "findItTitle": "Can't find it? We'll source it.",
+      "findItBody": "Send a photo or a link and we'll come back with a price.",
+      "browseAll": "Browse all products"
+    }
+  },
+  "product": {
+    "breadcrumb": "Breadcrumb",
+    "shop": "Shop",
+    "imageOf": "{name}, photo {n}",
+    "details": "Details",
+    "englishOnly": "This description is available in English.",
+    "from": "From",
+    "formerPrice": "Was",
+    "vatIncluded": "Includes VAT",
+    "options": {
+      "size": "Size",
+      "color": "Colour"
+    },
+    "unavailableOption": "unavailable",
+    "adding": "Adding…",
+    "soldOut": "Sold out",
+    "choose": "Choose a {option}",
+    "addToBag": "Add to bag",
+    "errors": {
+      "VARIANT_UNAVAILABLE": "This option just sold out. Choose another one.",
+      "NOT_ENOUGH_STOCK": "There aren't that many left. Lower the quantity.",
+      "CART_FULL": "Your bag is full. Remove something first.",
+      "NETWORK": "We couldn't add this to your bag. Try again."
+    },
+    "stock": {
+      "allSoldOut": "Sold out in every option.",
+      "unavailableIn": "Unavailable in {options}",
+      "fewLeft": "Only {count} left",
+      "inStock": "In stock"
+    },
+    "quantity": {
+      "label": "Quantity",
+      "decrease": "Decrease quantity, {name}",
+      "increase": "Increase quantity, {name}",
+      "max": "Up to {max}"
+    }
+  },
+  "bag": {
+    "title": "Your bag",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "removed": "Removed {name}.",
+    "undo": "Undo",
+    "errors": {
+      "VARIANT_UNAVAILABLE": "That item is no longer available.",
+      "NOT_ENOUGH_STOCK": "There aren't that many left.",
+      "CART_FULL": "Your bag is full. Remove something first.",
+      "NETWORK": "Something went wrong. Try again."
+    },
+    "guestNote": "You're shopping as a guest. Your bag is kept on this device.",
+    "guestSignIn": "Sign in to keep it on all devices",
+    "itemsLabel": "Items in your bag",
+    "allSaved": "Everything is saved for later. Move an item to your bag to check out.",
+    "savedTitle": "Saved for later · {count}",
+    "summary": {
+      "title": "Summary",
+      "items": "Items ({count})",
+      "delivery": "Delivery",
+      "deliveryLater": "Calculated at checkout",
+      "estimatedTotal": "Estimated total",
+      "vat": "Includes VAT of {amount}",
+      "checkout": "Continue to checkout",
+      "continue": "Continue shopping",
+      "guestCheckout": "You'll sign in or create an account before paying. Your bag comes with you.",
+      "payments": "Visa · Mastercard · Apple Pay · Google Pay"
+    },
+    "loadError": "We couldn't load your bag.",
+    "retry": "Try again",
+    "unknownItem": "Item no longer available",
+    "each": "{price} each",
+    "chooseAnother": "Choose another option",
+    "moveToBag": "Move to bag",
+    "saveForLater": "Save for later",
+    "removeItem": "Remove {name}",
+    "remove": "Remove",
+    "notes": {
+      "unavailable": "No longer sold. It won't be included at checkout.",
+      "outOfStock": "Sold out. It won't be included at checkout.",
+      "reduced": "Only {count} left — that's all that will be counted.",
+      "fewLeft": "Only {count} left. Items aren't reserved until you pay.",
+      "priceDropped": "Price dropped from {price} since you added it",
+      "priceRose": "Price went up from {price} since you added it"
+    },
+    "merge": {
+      "tagAdded": "Added from this device",
+      "tagCombined": "Was already in your bag · quantity now {count}",
+      "tagLimited": "Quantity limited to {count}",
+      "title": "You're signed in.",
+      "body": "We added {count, plural, one {# item} other {# items}} from this device to your bag.",
+      "unavailable": "{count, plural, one {# item} other {# items}} from this device {count, plural, one {is} other {are}} no longer available.",
+      "dismiss": "Dismiss"
+    },
+    "empty": {
+      "title": "Your bag is empty",
+      "body": "Items you add will show up here.",
+      "bodyGuest": "Items you add stay here on this device, even if you close the browser.",
+      "shop": "Start shopping",
+      "signIn": "Sign in to see your saved bag"
+    },
+    "added": {
+      "title": "Added to your bag",
+      "close": "Close",
+      "description": "The item is in your bag. Check out now or keep shopping.",
+      "quantity": "Qty {count}",
+      "subtotal": "Bag subtotal ({count, plural, one {# item} other {# items}}, incl. VAT)",
+      "checkout": "Check out",
+      "viewBag": "View bag",
+      "continue": "Continue shopping"
+    }
+  },
+  "account": {
+    "nav": {
+      "label": "My account",
+      "profile": "Profile & sign-in",
+      "addresses": "Addresses",
+      "orders": "Orders",
+      "conversations": "Offers & requests",
+      "groupBuys": "Group buys",
+      "gifts": "Gifts",
+      "boards": "Saved boards"
+    },
+    "profile": {
+      "title": "Profile & sign-in",
+      "details": "Personal details",
+      "saved": "Your details are saved.",
+      "errors": {
+        "nameRequired": "Enter your name.",
+        "failed": "We couldn't save your details. Try again.",
+        "signedOut": "You've been signed out. Sign in again to save."
+      },
+      "fullName": "Full name",
+      "language": "Language for emails",
+      "languageHint": "The site language is chosen in the header.",
+      "marketing": "New arrivals and group deals by email",
+      "marketingHint": "About twice a month. Order and delivery updates are always sent.",
+      "saving": "Saving…",
+      "save": "Save changes",
+      "contact": "Contact",
+      "email": "Email",
+      "phone": "Mobile number",
+      "none": "Not added",
+      "contactHint": "These come from how you sign in.",
+      "methods": "Ways to sign in",
+      "method": {
+        "email": "Email and password",
+        "google": "Google",
+        "apple": "Apple",
+        "phone": "Text message code"
+      },
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "changePassword": "Change password",
+      "signOut": "Sign out"
+    },
+    "addresses": {
+      "title": "Addresses",
+      "add": "Add address",
+      "saved": "Address saved.",
+      "savedNamed": "Address saved: {name}",
+      "default": "Default delivery",
+      "noDelivery": "We don't deliver here yet",
+      "emptyTitle": "No addresses yet",
+      "emptyBody": "Add one now and it's ready at checkout.",
+      "footnote": "Each address is shown in its own country's format. You can save addresses in any country and choose one at checkout once we deliver there. Up to {max} addresses.",
+      "addTitle": "Add address",
+      "editTitle": "Edit address",
+      "confirmRemove": "Remove {name}?",
+      "remove": "Remove",
+      "keep": "Keep",
+      "edit": "Edit",
+      "editNamed": "Edit {name}",
+      "removeNamed": "Remove {name}",
+      "makeDefault": "Set as default",
+      "actionFailed": "That didn't work. Try again."
+    }
+  },
+  "address": {
+    "errorSummary": "{count, plural, one {Check # field} other {Check # fields}}",
+    "errors": {
+      "limit": "You've saved the most addresses allowed. Remove one first.",
+      "failed": "We couldn't save this address. Try again.",
+      "signedOut": "You've been signed out. Sign in again to save.",
+      "required": "Fill this in.",
+      "phone": "Enter a mobile number for this country, or include the country code.",
+      "invalid": "Check this.",
+      "postalCode": "Enter a full postcode, like {example}"
+    },
+    "labels": {
+      "countryCode": "Country / region",
+      "recipient": "Full name",
+      "phone": "Mobile number",
+      "customLabel": "Name this address",
+      "streetBuilding": "Street and building",
+      "apartment": "Apartment or villa no.",
+      "emirate": "Emirate",
+      "area": "Area",
+      "district": "District",
+      "landmark": "Nearest landmark",
+      "line1": "Address line 1",
+      "line2": "Address line 2",
+      "city": "City",
+      "townCity": "Town or city",
+      "county": "County",
+      "state": "State",
+      "region": "State / province / region",
+      "postcode": "Postcode",
+      "zip": "ZIP code",
+      "postalCode": "Postal code"
+    },
+    "noDelivery": "We don't deliver to {country} yet. You can still save this address.",
+    "phoneHint": "The courier calls this number. Add the country code if it's from another country.",
+    "choose": "Choose…",
+    "optional": "(optional)",
+    "notes": {
+      "noPostcode": "No postcode needed in the UAE."
+    },
+    "saveAs": "Save as",
+    "labelPresets": {
+      "home": "Home",
+      "work": "Work",
+      "other": "Other"
+    },
+    "isDefaultAlready": "This is your default delivery address",
+    "makeDefault": "Use as my default delivery address",
+    "saving": "Saving…",
+    "save": "Save address"
   }
 }

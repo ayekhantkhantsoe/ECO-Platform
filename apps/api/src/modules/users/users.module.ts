@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 
+import { AddressesController } from './addresses.controller.js';
+import { AddressesService } from './addresses.service.js';
 import { UsersController } from './users.controller.js';
 import { UsersService } from './users.service.js';
 
@@ -8,8 +10,8 @@ import { UsersService } from './users.service.js';
  * UsersService is exported so the global AuthGuard can load the caller's User row and role.
  */
 @Module({
-  controllers: [UsersController],
-  providers: [UsersService],
+  controllers: [UsersController, AddressesController],
+  providers: [UsersService, AddressesService],
   exports: [UsersService],
 })
 export class UsersModule {}

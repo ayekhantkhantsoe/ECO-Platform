@@ -58,15 +58,26 @@ model Address {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// ISO 3166-1 alpha-2, e.g. "AE"
   countryCode String   @db.Char(2)
-  /// Emirate / state / province — free text, format varies by country
-  region      String?
-  city        String
-  line1       String
-  line2       String?
-  /// Optional: UAE has no obligatory postcode (spec §6 AddressForm)
-  postalCode  String?
+  /// "Home", "Work" or the customer's own word
+  label       String?
   recipient   String
+  /// E.164, normalised for the address's country
   phone       String
+  // Which of the fields below a country uses, and which are required, is defined in
+  // packages/shared/src/address.ts (ADDRESS_FORMATS). Unused fields are stored as NULL.
+  /// Street / building (UAE: street and building name)
+  line1       String?
+  /// Apartment, unit, floor (UAE: apartment or villa number)
+  line2       String?
+  /// District / neighbourhood (UAE: area, e.g. "Dubai Marina")
+  area        String?
+  city        String?
+  /// Emirate / state / province / county
+  region      String?
+  /// Only where the country uses one: UAE has no postcode (spec §6 AddressForm)
+  postalCode  String?
+  landmark    String?
+  /// At most one per user; enforced by UsersService in a transaction
   isDefault   Boolean  @default(false)
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
@@ -89,35 +100,43 @@ model Category {
 }
 
 model Product {
-  id          String           @id @default(uuid()) @db.Uuid
-  slug        String           @unique
-  status      ProductStatus    @default(DRAFT)
-  categoryId  String?          @db.Uuid
-  category    Category?        @relation(fields: [categoryId], references: [id])
+  id             String           @id @default(uuid()) @db.Uuid
+  slug           String           @unique
+  status         ProductStatus    @default(DRAFT)
+  categoryId     String?          @db.Uuid
+  category       Category?        @relation(fields: [categoryId], references: [id])
+  brand          String?
   /// Localized text keyed by locale: { "en": "...", "ar": "..." }
-  name        Json
-  description Json
-  variants    ProductVariant[]
-  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+  name           Json
+  description    Json
+  /// [{ "url": "https://…", "alt": { "en": "…", "ar": "…" } }], first = cover
+  images         Json             @default("[]")
+  /// Lowest variant price, kept in step by CatalogService.refreshPriceFrom(). Used to sort and filter lists.
+  priceFromMinor Int              @default(0)
+  variants       ProductVariant[]
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
 
   @@index([categoryId])
+  @@index([status, createdAt])
 }
 
 model ProductVariant {
-  id         String     @id @default(uuid()) @db.Uuid
-  productId  String     @db.Uuid
-  product    Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sku        String     @unique
+  id             String     @id @default(uuid()) @db.Uuid
+  productId      String     @db.Uuid
+  product        Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku            String     @unique
   /// e.g. { "color": "Sand", "size": "M" }
-  options    Json       @default("{}")
+  options        Json       @default("{}")
   /// VAT-inclusive retail price in minor units (fils)
-  priceMinor Int
-  currency   Currency   @default(AED)
-  stock      Int        @default(0)
-  cartItems  CartItem[]
-  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime   @updatedAt @db.Timestamptz(3)
+  priceMinor     Int
+  /// A genuine former price, shown struck through. Never invented (spec §6 PriceDisplay).
+  compareAtMinor Int?
+  currency       Currency   @default(AED)
+  stock          Int        @default(0)
+  cartItems      CartItem[]
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
 
   @@index([productId])
 }
@@ -134,16 +153,20 @@ model Cart {
 }
 
 model CartItem {
-  id        String         @id @default(uuid()) @db.Uuid
-  cartId    String         @db.Uuid
-  cart      Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  variantId String         @db.Uuid
-  variant   ProductVariant @relation(fields: [variantId], references: [id])
-  quantity  Int
+  id              String         @id @default(uuid()) @db.Uuid
+  cartId          String         @db.Uuid
+  cart            Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variantId       String         @db.Uuid
+  variant         ProductVariant @relation(fields: [variantId], references: [id])
+  quantity        Int
+  /// Kept in the bag but not part of the subtotal or checkout (B1 "Saved for later")
+  savedForLater   Boolean        @default(false)
+  /// Unit price when the line was added; lets the bag say "Price dropped from …"
+  addedPriceMinor Int?
   /// Number of units to gift-wrap (wrapping is counted per unit, spec §3 policy 6)
-  wrapUnits Int            @default(0)
-  createdAt DateTime       @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime       @updatedAt @db.Timestamptz(3)
+  wrapUnits       Int            @default(0)
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
 
   @@unique([cartId, variantId])
 }

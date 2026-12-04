@@ -1,7 +1,8 @@
-import { Search, ShoppingBag, User } from 'lucide-react';
+import { Search, User } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Suspense } from 'react';
 
+import { BagLink } from '@/components/bag/bag-link';
 import { LocaleSwitcher } from '@/components/layout/locale-switcher';
 import { Link } from '@/i18n/navigation';
 
@@ -59,14 +60,7 @@ export function SiteHeader() {
           >
             <User aria-hidden className="size-5" />
           </Link>
-          {/* TODO(cart): show quantity badge from the cart (guest cart merges into account cart on sign-in). */}
-          <Link
-            href="/cart"
-            aria-label={t('bag')}
-            className="inline-flex size-11 items-center justify-center rounded-md hover:bg-muted"
-          >
-            <ShoppingBag aria-hidden className="size-5" />
-          </Link>
+          <BagLink />
         </div>
       </div>
 

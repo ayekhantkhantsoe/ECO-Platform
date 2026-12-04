@@ -26,14 +26,14 @@ Browser ──(form)──▶ Next.js Server Action ──▶ Supabase Auth ─�
 
 ## Status
 
-| Slice               | Screens            | Status                                    |
-| ------------------- | ------------------ | ----------------------------------------- |
-| 1. Email + password | A1, A3, A4, A7, A8 | Built                                     |
-| 2. Guest bag merge  | A2 bag summary, A9 | Next (needs cart API)                     |
-| 3. Google           | A1/A2/A3 buttons   | Needs Google OAuth client                 |
-| 4. Phone SMS code   | A5, A6             | Needs SMS provider (Twilio, paid)         |
-| 5. Apple            | A1/A2/A3 buttons   | Needs Apple Developer Program (USD 99/yr) |
-| 6. Arabic review    | A10 + all strings  | Needs a fluent speaker                    |
+| Slice               | Screens            | Status                                       |
+| ------------------- | ------------------ | -------------------------------------------- |
+| 1. Email + password | A1, A3, A4, A7, A8 | Built                                        |
+| 2. Guest bag merge  | A2 bag summary, A9 | Built (see ARCHITECTURE.md, Catalog and bag) |
+| 3. Google           | A1/A2/A3 buttons   | Needs Google OAuth client                    |
+| 4. Phone SMS code   | A5, A6             | Needs SMS provider (Twilio, paid)            |
+| 5. Apple            | A1/A2/A3 buttons   | Needs Apple Developer Program (USD 99/yr)    |
+| 6. Arabic review    | A10 + all strings  | Needs a fluent speaker                       |
 
 ## Supabase setup (once per project)
 

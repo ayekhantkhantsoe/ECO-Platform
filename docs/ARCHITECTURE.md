@@ -52,6 +52,32 @@ quotes + staff inbox → boards/assisted requests → campaigns/refunds → gift
 
 **Locale, destination, currency are three separate settings** (spec §7). Locale = UI language only.
 
+**Addresses** (`packages/shared/src/address.ts`)
+
+- `ADDRESS_FORMATS` decides, per country, which fields a form shows, which are required, their
+  labels, postcode rules and the printed order. The API validates with it and the web form is
+  built from it, so they can't drift. Unknown countries use a generic format.
+- Fields a country doesn't use are stored as NULL (never a fake `00000`). Phones are stored in E.164.
+- Any country can be saved; only `DELIVERY_COUNTRIES` (today `AE`) can be chosen at checkout.
+- At most 10 addresses and exactly one default per user (moved in a transaction by `AddressesService`).
+
+**Catalog and bag**
+
+- Lists (`GET /api/catalog/products`) take `q`, `category` (includes sub-categories), `priceMin/priceMax`
+  (fils), `size`, `color`, `brand`, `inStock`, `sort`, `page`. "Show more" grows the list by 24
+  (page N = first N×24). Facets are counted on search + category only, so picking one size keeps the others visible.
+- Search matches English and Arabic names, brand and category name (case-insensitive). With no
+  results the API suggests a spelling from the catalog's own words. Matches are sorted in memory,
+  capped at 2,000 — move sorting and paging into SQL (and add `pg_trgm`) if the catalog outgrows that.
+- `Product.priceFromMinor` is a denormalized "from" price for sorting; call
+  `CatalogService.refreshPriceFrom()` whenever variant prices change (the seed sets it directly).
+- The bag never reserves stock. Every bag response is the whole priced bag (`CartView`) with per-line
+  `issue` (`UNAVAILABLE`, `OUT_OF_STOCK`, `QUANTITY_REDUCED`) and `previousPrice`, so the UI shows
+  changes instead of applying them silently. Max 10 units per line, 50 lines per bag.
+- Guests: lines in `localStorage` (`eco.bag.v1`), priced by `POST /api/cart/quote`. After sign-in,
+  `CartProvider` (web, app-wide) calls `POST /api/cart/merge` once, then clears the device bag;
+  the merge report drives the A9 notice. Response shapes live in `packages/shared` (`catalog-types.ts`, `cart-types.ts`).
+
 **i18n / RTL**
 
 - Every route lives under `app/[locale]`; `<html lang dir>` is set in the root layout.
