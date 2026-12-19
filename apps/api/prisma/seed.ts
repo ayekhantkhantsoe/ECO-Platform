@@ -49,6 +49,34 @@ const CATEGORIES: {
   { slug: 'gifts', name: { en: 'Gifts', ar: 'هدايا' }, position: 4 },
 ];
 
+/** Demo marketplace shops (D01a). No owner: they are not tied to a real seller account. */
+const SHOPS: { slug: string; name: string; description: L }[] = [
+  {
+    slug: 'eco-studio',
+    name: 'ECO Studio',
+    description: {
+      en: 'Easy linen clothing for warm days.',
+      ar: 'ملابس كتان مريحة للأيام الدافئة.',
+    },
+  },
+  {
+    slug: 'northfold',
+    name: 'Northfold',
+    description: {
+      en: 'Everyday pieces made to last.',
+      ar: 'قطع يومية مصنوعة لتدوم.',
+    },
+  },
+  {
+    slug: 'casa-lino',
+    name: 'Casa Lino',
+    description: {
+      en: 'Bags and home textiles.',
+      ar: 'حقائب ومنسوجات منزلية.',
+    },
+  },
+];
+
 type V = {
   sku: string;
   options: Record<string, string>;
@@ -58,6 +86,8 @@ type V = {
 };
 type P = {
   slug: string;
+  /** Shop slug. The demo shops are named after their brand. */
+  shop?: string;
   category: string;
   brand: string;
   name: L;
@@ -260,10 +290,29 @@ async function main() {
     ids.set(c.slug, row.id);
   }
 
+  const shopIds = new Map<string, string>();
+  for (const s of SHOPS) {
+    const data = {
+      name: s.name,
+      description: s.description,
+      status: 'ACTIVE' as const,
+    };
+    const row = await prisma.shop.upsert({
+      where: { slug: s.slug },
+      update: data,
+      create: { slug: s.slug, ...data },
+    });
+    shopIds.set(s.name, row.id);
+    shopIds.set(s.slug, row.id);
+  }
+
   for (const p of PRODUCTS) {
+    const shopId = shopIds.get(p.shop ?? p.brand);
+    if (!shopId) throw new Error(`No demo shop for product ${p.slug}`);
     const priceFromMinor = Math.min(...p.variants.map((v) => v.price));
     const data = {
       status: 'ACTIVE' as const,
+      shopId,
       categoryId: ids.get(p.category),
       brand: p.brand,
       name: p.name,

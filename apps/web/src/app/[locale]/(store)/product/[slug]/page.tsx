@@ -104,6 +104,19 @@ async function Product({
             >
               {name.value}
             </h1>
+            <p className="text-sm text-muted-foreground">
+              {t.rich('soldBy', {
+                shop: product.shop.name,
+                link: (chunks) => (
+                  <Link
+                    href={`/shops/${product.shop.slug}`}
+                    className="font-semibold text-foreground underline-offset-4 hover:underline"
+                  >
+                    <bdi>{chunks}</bdi>
+                  </Link>
+                ),
+              })}
+            </p>
           </div>
 
           <PurchasePanel product={product} name={name.value} />

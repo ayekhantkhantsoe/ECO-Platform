@@ -26,7 +26,7 @@ export class CatalogController {
 
   /**
    * Search and category lists (C1–C3):
-   * ?q=&category=&priceMin=&priceMax=(fils)&size=&color=&brand=&inStock=true&sort=&page=
+   * ?q=&category=&shop=&priceMin=&priceMax=(fils)&size=&color=&brand=&inStock=true&sort=&page=
    */
   @Get('products')
   listProducts(@Query({ schema: listQuerySchema }) query: ListQuery) {

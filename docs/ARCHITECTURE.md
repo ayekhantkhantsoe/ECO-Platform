@@ -23,19 +23,19 @@ apps/web  ──HTTP (Bearer Supabase token)──▶  apps/api  ──Prisma─
 Each module lives in `apps/api/src/modules/<name>` with a matching area in `apps/web`.
 One owner per module; shared contracts (money, statuses, quote, address) are reviewed together.
 
-| Module        | Scope                                                     | Web routes                                             | Spec   |
-| ------------- | --------------------------------------------------------- | ------------------------------------------------------ | ------ |
-| users         | Profile, addresses, roles                                 | `/account/*`                                           | §2     |
-| catalog       | Categories, products, variants, stock                     | `/shop`, `/category`, `/product`, `/admin/catalog`     | S2, S9 |
-| cart          | Account cart, guest-cart merge                            | `/cart`                                                | S5     |
-| checkout      | Ordinary checkout attempts (idempotent)                   | `/checkout`                                            | S5     |
-| orders        | Orders, receipts, F09 add-ons                             | `/account/orders`, `/admin/orders`                     | §4     |
-| payments      | `PaymentProvider` port, Stripe adapter, webhooks, refunds | —                                                      | §7     |
-| conversations | Threads + versioned quotes for F01/F05/F06/F07            | `/account/conversations`, `/admin/inbox`               | S4, S8 |
-| boards        | Mix & Match boards                                        | `/mix-match`                                           | S3     |
-| campaigns     | Group buy                                                 | `/buy-together`                                        | S6     |
-| gifts         | Gift links, claims, gift balance                          | `/gifts`, `/gift/[token]`                              | S7     |
-| returns       | Returns + refunds                                         | `/account/returns`, `/admin/returns`, `/admin/refunds` | §3     |
+| Module        | Scope                                                     | Web routes                                                   | Spec   |
+| ------------- | --------------------------------------------------------- | ------------------------------------------------------------ | ------ |
+| users         | Profile, addresses, roles                                 | `/account/*`                                                 | §2     |
+| catalog       | Shops, categories, products, variants, stock              | `/shop`, `/shops`, `/category`, `/product`, `/admin/catalog` | S2, S9 |
+| cart          | Account cart, guest-cart merge                            | `/cart`                                                      | S5     |
+| checkout      | Ordinary checkout attempts (idempotent)                   | `/checkout`                                                  | S5     |
+| orders        | Orders, receipts, F09 add-ons                             | `/account/orders`, `/admin/orders`                           | §4     |
+| payments      | `PaymentProvider` port, Stripe adapter, webhooks, refunds | —                                                            | §7     |
+| conversations | Threads + versioned quotes for F01/F05/F06/F07            | `/account/conversations`, `/admin/inbox`                     | S4, S8 |
+| boards        | Mix & Match boards                                        | `/mix-match`                                                 | S3     |
+| campaigns     | Group buy                                                 | `/buy-together`                                              | S6     |
+| gifts         | Gift links, claims, gift balance                          | `/gifts`, `/gift/[token]`                                    | S7     |
+| returns       | Returns + refunds                                         | `/account/returns`, `/admin/returns`, `/admin/refunds`       | §3     |
 
 Suggested split from spec §8 — **Developer A:** customer shell, catalog, boards, localization.
 **Developer B:** account/checkout, conversations/quotes, campaigns, gifts, staff workflows.
@@ -61,12 +61,28 @@ quotes + staff inbox → boards/assisted requests → campaigns/refunds → gift
 - Any country can be saved; only `DELIVERY_COUNTRIES` (today `AE`) can be chosen at checkout.
 - At most 10 addresses and exactly one default per user (moved in a transaction by `AddressesService`).
 
+**Marketplace (decision D01a)**
+
+- ECO is a marketplace: every `Product` belongs to a `Shop` (`shopId`, required). A shop has an
+  optional `ownerId` (the seller, one shop per user for now; NULL for shops ECO runs itself and the
+  demo shops) and a `status`: `PENDING`, `ACTIVE`, `SUSPENDED`, `CLOSED`.
+- Customers only see products that are `ACTIVE` in an `ACTIVE` shop (`VISIBLE_PRODUCT` in
+  `catalog.service.ts`). Changing a shop's status hides or shows all its products at once; bag lines of a
+  hidden shop show as `UNAVAILABLE`.
+- `Role` gains `SELLER`. `STAFF`/`ADMIN` stay ECO's own team.
+- Product cards, product detail and bag lines carry `shop: ShopRef` ("Sold by …"). `CartView.groups`
+  lists active bag lines per shop with each shop's subtotal; delivery per shop is not priced until
+  open question 3 (who delivers) is answered. `/shops/<slug>` is the shop's own product list
+  (`?shop=<slug>` on the list API).
+- Not built yet (waiting on the open questions in the decision log): seller sign-up and shop
+  settings, seller product management, admin approval, commission, payouts (Stripe Connect), shop team members.
+
 **Catalog and bag**
 
-- Lists (`GET /api/catalog/products`) take `q`, `category` (includes sub-categories), `priceMin/priceMax`
+- Lists (`GET /api/catalog/products`) take `q`, `category` (includes sub-categories), `shop`, `priceMin/priceMax`
   (fils), `size`, `color`, `brand`, `inStock`, `sort`, `page`. "Show more" grows the list by 24
   (page N = first N×24). Facets are counted on search + category only, so picking one size keeps the others visible.
-- Search matches English and Arabic names, brand and category name (case-insensitive). With no
+- Search matches English and Arabic names, brand, shop name and category name (case-insensitive). With no
   results the API suggests a spelling from the catalog's own words. Matches are sorted in memory,
   capped at 2,000 — move sorting and paging into SQL (and add `pg_trgm`) if the catalog outgrows that.
 - `Product.priceFromMinor` is a denormalized "from" price for sorting; call

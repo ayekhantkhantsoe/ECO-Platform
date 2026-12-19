@@ -68,7 +68,8 @@
     "adminRefunds": "Refunds",
     "adminCustomers": "Customers",
     "adminSettings": "Settings",
-    "adminAudit": "Audit log"
+    "adminAudit": "Audit log",
+    "sellerShop": "Seller's shop"
   },
   "auth": {
     "common": {
@@ -256,7 +257,8 @@
       "findItTitle": "Can't find it? We'll source it.",
       "findItBody": "Send a photo or a link and we'll come back with a price.",
       "browseAll": "Browse all products"
-    }
+    },
+    "shopLabel": "Shop on ECO"
   },
   "product": {
     "breadcrumb": "Breadcrumb",
@@ -293,7 +295,8 @@
       "decrease": "Decrease quantity, {name}",
       "increase": "Increase quantity, {name}",
       "max": "Up to {max}"
-    }
+    },
+    "soldBy": "Sold by <link>{shop}</link>"
   },
   "bag": {
     "title": "Your bag",
@@ -365,7 +368,11 @@
       "checkout": "Check out",
       "viewBag": "View bag",
       "continue": "Continue shopping"
-    }
+    },
+    "soldBy": "Sold by {shop}",
+    "shopGroup": "Sold by <link>{shop}</link>",
+    "shopGroupLabel": "Items sold by {shop}",
+    "unavailableGroup": "No longer available"
   },
   "account": {
     "nav": {

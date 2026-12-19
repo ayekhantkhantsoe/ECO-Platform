@@ -6,6 +6,7 @@ import {
   type CartLineInput,
   type CartLineIssue,
   type CartLineView,
+  type CartShopGroup,
   type CartView,
   type MergeReport,
   type ProductImage,
@@ -21,6 +22,8 @@ import {
   asLocalized,
   asOptions,
   LOW_STOCK,
+  SHOP_REF_SELECT,
+  shopRef,
 } from '../catalog/catalog.service.js';
 
 /** UAE VAT is 5% and shelf prices include it: VAT = total × 5 / 105. */
@@ -41,9 +44,30 @@ const VARIANT_SELECT = {
   currency: true,
   stock: true,
   product: {
-    select: { slug: true, name: true, brand: true, images: true, status: true },
+    select: {
+      slug: true,
+      name: true,
+      brand: true,
+      images: true,
+      status: true,
+      shop: { select: { ...SHOP_REF_SELECT, status: true } },
+    },
   },
 } as const;
+
+/** Status of a product and of its shop (D01a). */
+const SELLABLE_SELECT = {
+  status: true,
+  shop: { select: { status: true } },
+} as const;
+
+/** A product can be bought only while both it and its shop are ACTIVE. */
+function sellable(product: {
+  status: string;
+  shop: { status: string };
+}): boolean {
+  return product.status === 'ACTIVE' && product.shop.status === 'ACTIVE';
+}
 
 /**
  * The bag (B1–B3, A9). The API is the authority for prices, stock and totals: the web app
@@ -151,7 +175,7 @@ export class CartService {
           id: true,
           stock: true,
           priceMinor: true,
-          product: { select: { status: true } },
+          product: { select: SELLABLE_SELECT },
         },
       }),
       this.prisma.cartItem.findMany({ where: { cartId } }),
@@ -163,11 +187,7 @@ export class CartService {
     await this.prisma.$transaction(async (tx) => {
       for (const line of guest) {
         const variant = variantById.get(line.variantId);
-        if (
-          !variant ||
-          variant.product.status !== 'ACTIVE' ||
-          variant.stock <= 0
-        ) {
+        if (!variant || !sellable(variant.product) || variant.stock <= 0) {
           report.lines.push({
             variantId: line.variantId,
             outcome: 'UNAVAILABLE',
@@ -266,10 +286,10 @@ export class CartService {
       select: {
         stock: true,
         priceMinor: true,
-        product: { select: { status: true } },
+        product: { select: SELLABLE_SELECT },
       },
     });
-    if (!variant || variant.product.status !== 'ACTIVE' || variant.stock <= 0) {
+    if (!variant || !sellable(variant.product) || variant.stock <= 0) {
       throw new ConflictException({ code: 'VARIANT_UNAVAILABLE' });
     }
     return variant;
@@ -294,13 +314,14 @@ export class CartService {
         slug: v.product.slug,
         name: asLocalized(v.product.name),
         brand: v.product.brand,
+        shop: shopRef(v.product.shop),
         image: firstImage(v.product.images),
       };
       const unitPrice = money(v.priceMinor, v.currency);
       const maxQuantity = Math.max(0, Math.min(v.stock, MAX_LINE_QUANTITY));
 
       let issue: CartLineIssue | null = null;
-      if (v.product.status !== 'ACTIVE') issue = 'UNAVAILABLE';
+      if (!sellable(v.product)) issue = 'UNAVAILABLE';
       else if (v.stock <= 0) issue = 'OUT_OF_STOCK';
       else if (line.quantity > v.stock) issue = 'QUANTITY_REDUCED';
 
@@ -338,6 +359,7 @@ export class CartService {
     );
     return {
       lines: views,
+      groups: groupByShop(views),
       itemCount: counted.reduce(
         (sum, l) => sum + Math.min(l.quantity, l.maxQuantity),
         0,
@@ -349,6 +371,38 @@ export class CartService {
       ),
     };
   }
+}
+
+/**
+ * Active lines grouped by shop, in the order each shop first appears. Saved-for-later lines
+ * are left out (they are listed on their own). Totals use the same rule as the bag subtotal.
+ */
+export function groupByShop(lines: CartLineView[]): CartShopGroup[] {
+  const groups = new Map<string, CartShopGroup>();
+  for (const line of lines) {
+    if (line.savedForLater) continue;
+    const shop = line.product?.shop ?? null;
+    const key = shop?.id ?? '';
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        shop,
+        variantIds: [],
+        itemCount: 0,
+        subtotal: money(0, line.lineTotal?.currency ?? DEFAULT_CURRENCY),
+      };
+      groups.set(key, group);
+    }
+    group.variantIds.push(line.variantId);
+    if (line.issue === null || line.issue === 'QUANTITY_REDUCED') {
+      group.itemCount += Math.min(line.quantity, line.maxQuantity);
+      group.subtotal = money(
+        group.subtotal.amountMinor + (line.lineTotal?.amountMinor ?? 0),
+        group.subtotal.currency,
+      );
+    }
+  }
+  return [...groups.values()];
 }
 
 /** Same variant twice in a guest bag → one line (quantities add, capped at the line limit). */

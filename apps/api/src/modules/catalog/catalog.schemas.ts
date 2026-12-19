@@ -31,6 +31,13 @@ export const listQuerySchema = z.object({
     .max(100)
     .regex(/^[a-z0-9-]+$/)
     .optional(),
+  /** Only this shop's products (shop page, D01a). */
+  shop: z
+    .string()
+    .trim()
+    .max(100)
+    .regex(/^[a-z0-9-]+$/)
+    .optional(),
   /** Price bounds in minor units (fils), inclusive. */
   priceMin: z.coerce.number().int().min(0).optional(),
   priceMax: z.coerce.number().int().min(0).optional(),

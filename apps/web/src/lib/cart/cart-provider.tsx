@@ -57,6 +57,7 @@ const MERGE_KEY = 'eco.bag.merge';
 
 const EMPTY: CartView = {
   lines: [],
+  groups: [],
   itemCount: 0,
   subtotal: { amountMinor: 0, currency: 'AED' },
   vatIncluded: { amountMinor: 0, currency: 'AED' },

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CartLineView, MergeReport } from '@eco/shared';
+import type { CartLineView, CartShopGroup, MergeReport } from '@eco/shared';
 import {
   AlertCircle,
   ArrowDown,
@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { ProductImage } from '@/components/product/product-image';
 import { QuantityStepper } from '@/components/product/purchase-panel';
@@ -50,6 +50,7 @@ export function BagView() {
 
   const active = cart.lines.filter((l) => !l.savedForLater);
   const saved = cart.lines.filter((l) => l.savedForLater);
+  const lineById = new Map(cart.lines.map((l) => [l.variantId, l]));
 
   async function undo() {
     if (!removed) return;
@@ -120,19 +121,30 @@ export function BagView() {
             {active.length ? (
               <section
                 aria-label={t('itemsLabel')}
-                className="rounded-xl border bg-card px-4 sm:px-6"
+                className="flex flex-col gap-4"
               >
-                <ul>
-                  {active.map((line) => (
-                    <BagLine
-                      key={line.variantId}
-                      line={line}
-                      merge={merge}
-                      onRemoved={(name) => setRemoved({ line, name })}
-                      onError={setError}
-                    />
-                  ))}
-                </ul>
+                {/* One card per shop: each seller prepares its own part of the order (D01a). */}
+                {cart.groups.map((group) => (
+                  <ShopGroup
+                    key={group.shop?.id ?? 'unavailable'}
+                    group={group}
+                  >
+                    {group.variantIds.flatMap((id) => {
+                      const line = lineById.get(id);
+                      return line
+                        ? [
+                            <BagLine
+                              key={id}
+                              line={line}
+                              merge={merge}
+                              onRemoved={(name) => setRemoved({ line, name })}
+                              onError={setError}
+                            />,
+                          ]
+                        : [];
+                    })}
+                  </ShopGroup>
+                ))}
               </section>
             ) : (
               <p className="rounded-xl border bg-card p-6 text-muted-foreground">
@@ -219,6 +231,52 @@ export function BagView() {
   );
 }
 
+function ShopGroup({
+  group,
+  children,
+}: {
+  group: CartShopGroup;
+  children: ReactNode;
+}) {
+  const t = useTranslations('bag');
+  const locale = useLocale();
+  const shop = group.shop;
+  return (
+    <div
+      role="group"
+      aria-label={
+        shop ? t('shopGroupLabel', { shop: shop.name }) : t('unavailableGroup')
+      }
+      className="rounded-xl border bg-card px-4 sm:px-6"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b py-3.5">
+        <h3 className="font-semibold">
+          {shop
+            ? t.rich('shopGroup', {
+                shop: shop.name,
+                link: (chunks) => (
+                  <Link
+                    href={`/shops/${shop.slug}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    <bdi>{chunks}</bdi>
+                  </Link>
+                ),
+              })
+            : t('unavailableGroup')}
+        </h3>
+        {group.itemCount ? (
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {t('items', { count: group.itemCount })} ·{' '}
+            <bdi>{formatPrice(group.subtotal, locale)}</bdi>
+          </span>
+        ) : null}
+      </div>
+      <ul>{children}</ul>
+    </div>
+  );
+}
+
 function BagLine({
   line,
   merge,
@@ -291,6 +349,11 @@ function BagLine({
                 {label}
               </span>
             )}
+            {line.savedForLater && line.product ? (
+              <span className="text-sm text-muted-foreground">
+                {t('soldBy', { shop: line.product.shop.name })}
+              </span>
+            ) : null}
             <span className="text-sm text-muted-foreground">
               {options}
               {line.unitPrice ? (

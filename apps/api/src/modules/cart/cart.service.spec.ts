@@ -10,8 +10,16 @@ const V1 = '7f1d2c3b-0000-4000-8000-0000000000a1';
 const V2 = '7f1d2c3b-0000-4000-8000-0000000000a2';
 const V3 = '7f1d2c3b-0000-4000-8000-0000000000a3';
 
+const SHOP_A = { id: 'shop-a', slug: 'eco-studio', name: 'ECO Studio' };
+const SHOP_B = { id: 'shop-b', slug: 'casa-lino', name: 'Casa Lino' };
+
 function variantRow(id: string, over: Record<string, unknown> = {}) {
-  const { status = 'ACTIVE', ...rest } = over;
+  const {
+    status = 'ACTIVE',
+    shop = SHOP_A,
+    shopStatus = 'ACTIVE',
+    ...rest
+  } = over;
   return {
     id,
     options: { color: 'Sand', size: 'M' },
@@ -24,6 +32,7 @@ function variantRow(id: string, over: Record<string, unknown> = {}) {
       brand: 'ECO Studio',
       images: [{ url: 'https://img/1.jpg' }],
       status,
+      shop: { ...(shop as typeof SHOP_A), status: shopStatus },
     },
     ...rest,
   };
@@ -111,6 +120,48 @@ describe('CartService.view (via quote)', () => {
     expect(view.subtotal.amountMinor).toBe(0);
   });
 
+  it('treats products of a shop that is not active as unavailable (D01a)', async () => {
+    const { service, productVariant } = setup();
+    productVariant.findMany.mockResolvedValue([
+      variantRow(V1, { shopStatus: 'SUSPENDED' }),
+    ]);
+    const view = await service.quote([{ variantId: V1, quantity: 1 }]);
+    expect(view.lines[0].issue).toBe('UNAVAILABLE');
+    expect(view.lines[0].product?.shop).toEqual(SHOP_A);
+    expect(view.subtotal.amountMinor).toBe(0);
+  });
+
+  it('groups active lines by shop in bag order, without saved lines', async () => {
+    const { service, productVariant } = setup();
+    productVariant.findMany.mockResolvedValue([
+      variantRow(V1),
+      variantRow(V2, { shop: SHOP_B, priceMinor: 16500 }),
+      variantRow(V3, { stock: 0 }),
+    ]);
+    const view = await service.quote([
+      { variantId: V2, quantity: 2 },
+      { variantId: V1, quantity: 1 },
+      { variantId: V3, quantity: 1 },
+    ]);
+    expect(view.groups).toEqual([
+      {
+        shop: SHOP_B,
+        variantIds: [V2],
+        itemCount: 2,
+        subtotal: { amountMinor: 33000, currency: 'AED' },
+      },
+      {
+        // The sold-out line stays in its shop's group but adds nothing.
+        shop: SHOP_A,
+        variantIds: [V1, V3],
+        itemCount: 1,
+        subtotal: { amountMinor: 18900, currency: 'AED' },
+      },
+    ]);
+    // Group subtotals add up to the bag subtotal.
+    expect(view.subtotal.amountMinor).toBe(33000 + 18900);
+  });
+
   it('leaves saved-for-later lines out of the subtotal', async () => {
     const { service, productVariant } = setup();
     productVariant.findMany.mockResolvedValue([variantRow(V1)]);
@@ -128,7 +179,7 @@ describe('CartService.add', () => {
     productVariant.findUnique.mockResolvedValue({
       stock: 3,
       priceMinor: 18900,
-      product: { status: 'ACTIVE' },
+      product: { status: 'ACTIVE', shop: { status: 'ACTIVE' } },
     });
     cartItem.findUnique.mockResolvedValue({
       quantity: 2,
@@ -150,7 +201,7 @@ describe('CartService.add', () => {
     productVariant.findUnique.mockResolvedValue({
       stock: 0,
       priceMinor: 100,
-      product: { status: 'ACTIVE' },
+      product: { status: 'ACTIVE', shop: { status: 'ACTIVE' } },
     });
     await expect(service.add(USER, V1, 1)).rejects.toBeInstanceOf(
       ConflictException,
@@ -162,7 +213,7 @@ describe('CartService.add', () => {
     productVariant.findUnique.mockResolvedValue({
       stock: 5,
       priceMinor: 100,
-      product: { status: 'ACTIVE' },
+      product: { status: 'ACTIVE', shop: { status: 'ACTIVE' } },
     });
     cartItem.findUnique.mockResolvedValue(null);
     cartItem.count.mockResolvedValue(50);
@@ -189,9 +240,24 @@ describe('CartService.merge', () => {
   it('combines duplicates, adds new lines and skips unavailable ones (A9)', async () => {
     const { service, productVariant, cartItem } = setup();
     productVariant.findMany.mockResolvedValueOnce([
-      { id: V1, stock: 10, priceMinor: 18900, product: { status: 'ACTIVE' } },
-      { id: V2, stock: 10, priceMinor: 16500, product: { status: 'ACTIVE' } },
-      { id: V3, stock: 0, priceMinor: 9500, product: { status: 'ACTIVE' } },
+      {
+        id: V1,
+        stock: 10,
+        priceMinor: 18900,
+        product: { status: 'ACTIVE', shop: { status: 'ACTIVE' } },
+      },
+      {
+        id: V2,
+        stock: 10,
+        priceMinor: 16500,
+        product: { status: 'ACTIVE', shop: { status: 'ACTIVE' } },
+      },
+      {
+        id: V3,
+        stock: 0,
+        priceMinor: 9500,
+        product: { status: 'ACTIVE', shop: { status: 'ACTIVE' } },
+      },
     ]);
     cartItem.findMany.mockResolvedValueOnce([
       { id: 'i1', variantId: V1, quantity: 1, savedForLater: false },
@@ -221,7 +287,12 @@ describe('CartService.merge', () => {
   it('reports LIMITED when the combined quantity passes the line limit', async () => {
     const { service, productVariant, cartItem } = setup();
     productVariant.findMany.mockResolvedValueOnce([
-      { id: V1, stock: 4, priceMinor: 100, product: { status: 'ACTIVE' } },
+      {
+        id: V1,
+        stock: 4,
+        priceMinor: 100,
+        product: { status: 'ACTIVE', shop: { status: 'ACTIVE' } },
+      },
     ]);
     cartItem.findMany.mockResolvedValueOnce([
       { id: 'i1', variantId: V1, quantity: 3, savedForLater: false },

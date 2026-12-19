@@ -16,10 +16,12 @@ import { ProductCard } from './product-card';
 import { SortForm } from './sort-form';
 
 type Props = {
-  /** Page path without locale: "/shop", "/search" or "/category/<slug>". */
+  /** Page path without locale: "/shop", "/search", "/category/<slug>" or "/shops/<slug>". */
   pathname: string;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
   category?: string;
+  /** A seller's shop page lists only that shop's products (D01a). */
+  shop?: string;
 };
 
 /** C1 (desktop) / C2 (mobile) / C3 (no results): search, shop and category pages share this. */
@@ -27,16 +29,17 @@ export async function CatalogResults({
   pathname,
   searchParams,
   category,
+  shop,
 }: Props) {
   const t = await getTranslations('catalog');
   const locale = await getLocale();
-  const params = readCatalogParams(await searchParams, category);
+  const params = readCatalogParams(await searchParams, category, shop);
 
   let list;
   try {
     list = await getProducts(params);
   } catch (error) {
-    // Unknown or malformed category slug.
+    // Unknown or malformed category or shop slug (or a shop that isn't open).
     if (
       error instanceof ApiError &&
       (error.status === 404 || error.status === 400)
@@ -63,9 +66,14 @@ export async function CatalogResults({
     (params.inStock ? 1 : 0);
   const title = params.q
     ? t('resultsFor', { q: params.q })
-    : list.category
-      ? pick(list.category.name, locale).value
-      : t('allProducts');
+    : list.shop
+      ? list.shop.name
+      : list.category
+        ? pick(list.category.name, locale).value
+        : t('allProducts');
+  const shopDescription = list.shop
+    ? pick(list.shop.description, locale)
+    : null;
 
   const chips = [
     ...(params.min || params.max
@@ -120,9 +128,25 @@ export async function CatalogResults({
   return (
     <div className="flex flex-col gap-6 py-6 lg:py-8">
       <header className="flex flex-col gap-2">
+        {list.shop ? (
+          <p className="text-sm font-semibold text-primary">{t('shopLabel')}</p>
+        ) : null}
         <h1 className="text-[28px] leading-9 font-semibold lg:text-[32px] lg:leading-10">
           <bdi>{title}</bdi>
         </h1>
+        {params.q && list.shop ? (
+          <p className="text-muted-foreground">
+            <bdi>{list.shop.name}</bdi>
+          </p>
+        ) : null}
+        {shopDescription?.value ? (
+          <p
+            lang={shopDescription.fallback ? shopDescription.lang : undefined}
+            className="max-w-2xl text-muted-foreground"
+          >
+            {shopDescription.value}
+          </p>
+        ) : null}
         <p role="status" className="text-muted-foreground">
           {t('count', { count: list.total })}
         </p>

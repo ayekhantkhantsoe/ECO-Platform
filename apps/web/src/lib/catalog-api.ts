@@ -6,6 +6,8 @@ import { api, ApiError } from '@/lib/api-client';
 export type CatalogParams = {
   q?: string;
   category?: string;
+  /** Seller's shop slug (from the /shops/<slug> path, not the query). */
+  shop?: string;
   min?: string;
   max?: string;
   size: string[];
@@ -26,11 +28,13 @@ const one = (v: string | string[] | undefined) =>
 export function readCatalogParams(
   raw: RawParams,
   category?: string,
+  shop?: string,
 ): CatalogParams {
   const page = Number(one(raw.page));
   return {
     q: one(raw.q),
     category,
+    shop,
     min: one(raw.min),
     max: one(raw.max),
     size: list(raw.size),
@@ -53,6 +57,7 @@ export function getProducts(params: CatalogParams): Promise<ProductList> {
   const search = new URLSearchParams();
   if (params.q) search.set('q', params.q);
   if (params.category) search.set('category', params.category);
+  if (params.shop) search.set('shop', params.shop);
   const priceMin = toMinor(params.min);
   const priceMax = toMinor(params.max);
   if (priceMin) search.set('priceMin', priceMin);

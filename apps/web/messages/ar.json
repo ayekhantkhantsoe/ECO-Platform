@@ -68,7 +68,8 @@
     "adminRefunds": "المبالغ المستردة",
     "adminCustomers": "العملاء",
     "adminSettings": "الإعدادات",
-    "adminAudit": "سجل التدقيق"
+    "adminAudit": "سجل التدقيق",
+    "sellerShop": "متجر البائع"
   },
   "auth": {
     "common": {
@@ -256,7 +257,8 @@
       "findItTitle": "لم تجده؟ سنوفّره لك.",
       "findItBody": "أرسل صورة أو رابطًا وسنعود إليك بسعر.",
       "browseAll": "تصفح كل المنتجات"
-    }
+    },
+    "shopLabel": "متجر على ECO"
   },
   "product": {
     "breadcrumb": "مسار التنقل",
@@ -293,7 +295,8 @@
       "decrease": "تقليل الكمية، {name}",
       "increase": "زيادة الكمية، {name}",
       "max": "حتى {max}"
-    }
+    },
+    "soldBy": "البائع: <link>{shop}</link>"
   },
   "bag": {
     "title": "سلتك",
@@ -365,7 +368,11 @@
       "checkout": "الدفع",
       "viewBag": "عرض السلة",
       "continue": "متابعة التسوق"
-    }
+    },
+    "soldBy": "البائع: {shop}",
+    "shopGroup": "البائع: <link>{shop}</link>",
+    "shopGroupLabel": "منتجات يبيعها {shop}",
+    "unavailableGroup": "لم تعد متوفرة"
   },
   "account": {
     "nav": {

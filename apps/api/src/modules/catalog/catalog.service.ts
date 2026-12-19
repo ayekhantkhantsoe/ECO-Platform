@@ -10,6 +10,8 @@ import {
   type ProductDetail,
   type ProductImage,
   type ProductList,
+  type ShopRef,
+  type ShopSummary,
   type StockStatus,
   type VariantView,
   type Money,
@@ -30,12 +32,28 @@ export const LOW_STOCK = 3;
 const MATCH_CAP = 2000;
 const VOCABULARY_TTL_MS = 5 * 60_000;
 
+/**
+ * Customers only see products that are ACTIVE in a shop that is ACTIVE (D01a): a pending,
+ * suspended or closed shop hides all its products at once without changing them.
+ */
+export const VISIBLE_PRODUCT = {
+  status: 'ACTIVE',
+  shop: { status: 'ACTIVE' },
+} as const satisfies Prisma.ProductWhereInput;
+
+export const SHOP_REF_SELECT = {
+  id: true,
+  slug: true,
+  name: true,
+} as const satisfies Prisma.ShopSelect;
+
 const CARD_SELECT = {
   id: true,
   slug: true,
   name: true,
   brand: true,
   images: true,
+  shop: { select: SHOP_REF_SELECT },
   variants: {
     select: {
       priceMinor: true,
@@ -58,15 +76,17 @@ export class CatalogService {
   // ── Lists (C1, C2, C3) ──────────────────────────────────────────────
 
   async listProducts(query: ListQuery): Promise<ProductList> {
-    const category = query.category
-      ? await this.findCategory(query.category)
-      : null;
+    const [category, shop] = await Promise.all([
+      query.category ? this.findCategory(query.category) : null,
+      query.shop ? this.findShop(query.shop) : null,
+    ]);
     const terms = query.q ? tokenize(query.q).slice(0, 5) : [];
 
-    // `base` = search + category. Facets are counted on it, so choosing a size doesn't
-    // hide the other sizes.
+    // `base` = search + category + shop. Facets are counted on it, so choosing a size
+    // doesn't hide the other sizes.
     const base: Prisma.ProductWhereInput = {
-      status: 'ACTIVE',
+      ...VISIBLE_PRODUCT,
+      ...(shop ? { shopId: shop.id } : {}),
       ...(category ? { categoryId: { in: category.ids } } : {}),
       ...(terms.length ? { AND: terms.map(matchTerm) } : {}),
     };
@@ -117,6 +137,7 @@ export class CatalogService {
           ? suggestQuery(query.q, await this.vocabulary())
           : null,
       category: category?.ref ?? null,
+      shop,
     };
   }
 
@@ -168,7 +189,7 @@ export class CatalogService {
     };
   }
 
-  /** Words customers could mean: product names (en + ar), brands and category names. */
+  /** Words customers could mean: product names (en + ar), brands, shop and category names. */
   private async vocabulary(): Promise<Set<string>> {
     if (
       this.vocabularyCache &&
@@ -178,8 +199,8 @@ export class CatalogService {
     }
     const [products, categories] = await Promise.all([
       this.prisma.product.findMany({
-        where: { status: 'ACTIVE' },
-        select: { name: true, brand: true },
+        where: VISIBLE_PRODUCT,
+        select: { name: true, brand: true, shop: { select: { name: true } } },
         take: MATCH_CAP,
       }),
       this.prisma.category.findMany({ select: { name: true } }),
@@ -190,10 +211,27 @@ export class CatalogService {
     for (const p of products) {
       Object.values(asLocalized(p.name)).forEach(add);
       add(p.brand);
+      add(p.shop.name);
     }
     for (const c of categories) Object.values(asLocalized(c.name)).forEach(add);
     this.vocabularyCache = { words, at: Date.now() };
     return words;
+  }
+
+  // ── Shops (D01a) ────────────────────────────────────────────────────
+
+  /** A shop customers can see. Pending, suspended and closed shops are "not found". */
+  private async findShop(slug: string): Promise<ShopSummary> {
+    const shop = await this.prisma.shop.findFirst({
+      where: { slug, status: 'ACTIVE' },
+      select: { ...SHOP_REF_SELECT, description: true, logoUrl: true },
+    });
+    if (!shop) throw new NotFoundException();
+    return {
+      ...shopRef(shop),
+      description: asLocalized(shop.description),
+      logoUrl: shop.logoUrl,
+    };
   }
 
   // ── Categories ──────────────────────────────────────────────────────
@@ -239,10 +277,11 @@ export class CatalogService {
 
   async findBySlug(slug: string): Promise<ProductDetail | null> {
     const product = await this.prisma.product.findFirst({
-      where: { slug, status: 'ACTIVE' },
+      where: { slug, ...VISIBLE_PRODUCT },
       include: {
         variants: { orderBy: { createdAt: 'asc' } },
         category: { include: { parent: true } },
+        shop: { select: SHOP_REF_SELECT },
       },
     });
     if (!product) return null;
@@ -278,6 +317,7 @@ export class CatalogService {
       name: asLocalized(product.name),
       description: asLocalized(product.description),
       brand: product.brand,
+      shop: shopRef(product.shop),
       images: asImages(product.images),
       category: category
         ? {
@@ -318,6 +358,7 @@ export function matchTerm(term: string): Prisma.ProductWhereInput {
       json('en'),
       json('ar'),
       { brand: { contains: term, mode: 'insensitive' } },
+      { shop: { is: { name: { contains: term, mode: 'insensitive' } } } },
       {
         category: {
           is: {
@@ -432,6 +473,7 @@ export function toCard(row: CardRow): ProductCard {
     slug: row.slug,
     name: asLocalized(row.name),
     brand: row.brand,
+    shop: shopRef(row.shop),
     image: asImages(row.images)[0] ?? null,
     price: money(cheapest?.priceMinor ?? 0, cheapest?.currency),
     compareAt: cheapest
@@ -512,6 +554,13 @@ function asImages(value: unknown): ProductImage[] {
         ]
       : [],
   );
+}
+export function shopRef(s: {
+  id: string;
+  slug: string;
+  name: string;
+}): ShopRef {
+  return { id: s.id, slug: s.slug, name: s.name };
 }
 function categoryRef(c: {
   id: string;

@@ -111,12 +111,15 @@ describe('sortMatches', () => {
   });
 });
 
+const SHOP = { id: 'shop-1', slug: 'eco-studio', name: 'ECO Studio' };
+
 describe('toCard', () => {
   const row = (variants: ReturnType<typeof variant>[]) => ({
     id: 'p1',
     slug: 'linen-shirt',
     name: { en: 'Linen shirt', ar: 'قميص كتان' },
     brand: 'ECO Studio',
+    shop: SHOP,
     images: [
       { url: 'https://img/1.jpg', alt: { en: 'Front' } },
       { nope: true },
@@ -145,6 +148,7 @@ describe('toCard', () => {
     });
     expect(card.inStock).toBe(true);
     expect(card.fewLeft).toBeNull();
+    expect(card.shop).toEqual(SHOP);
   });
 
   it('says how few are left and when nothing is in stock', () => {
@@ -168,11 +172,13 @@ describe('CatalogService.listProducts', () => {
   function setup() {
     const product = { findMany: vi.fn() };
     const category = { findMany: vi.fn().mockResolvedValue([]) };
+    const shop = { findFirst: vi.fn().mockResolvedValue(null) };
     const service = new CatalogService({
       product,
       category,
+      shop,
     } as unknown as PrismaService);
-    return { service, product, category };
+    return { service, product, category, shop };
   }
 
   it('returns the first page, facets and hasMore', async () => {
@@ -199,6 +205,7 @@ describe('CatalogService.listProducts', () => {
           slug: id,
           name: { en: id },
           brand: null,
+          shop: SHOP,
           images: [],
           variants: [variant()],
         })),
@@ -212,6 +219,12 @@ describe('CatalogService.listProducts', () => {
       total: 30,
       hasMore: true,
       suggestion: null,
+      shop: null,
+    });
+    // Only active products of active shops are listed (D01a).
+    expect(product.findMany.mock.calls[0][0].where).toMatchObject({
+      status: 'ACTIVE',
+      shop: { status: 'ACTIVE' },
     });
     expect(result.facets).toEqual({
       sizes: [
@@ -232,12 +245,45 @@ describe('CatalogService.listProducts', () => {
     product.findMany
       .mockResolvedValueOnce([]) // matches
       .mockResolvedValueOnce([]) // facets
-      .mockResolvedValueOnce([{ name: { en: 'Linen shirt' }, brand: null }]); // vocabulary
+      .mockResolvedValueOnce([
+        {
+          name: { en: 'Linen shirt' },
+          brand: null,
+          shop: { name: 'Casa Lino' },
+        },
+      ]); // vocabulary
     category.findMany.mockResolvedValue([{ name: { en: 'Shirts' } }]);
 
     const result = await service.listProducts(q({ q: 'linnen shirt' }));
     expect(result.suggestion).toBe('linen shirt');
     expect(result.items).toEqual([]);
+  });
+
+  it("filters to one active shop and 404s a shop customers can't see", async () => {
+    const { service, product, shop } = setup();
+    product.findMany.mockResolvedValue([]);
+    shop.findFirst.mockResolvedValueOnce({
+      ...SHOP,
+      description: { en: 'Linen clothing' },
+      logoUrl: null,
+    });
+
+    const result = await service.listProducts(q({ shop: 'eco-studio' }));
+    expect(shop.findFirst.mock.calls[0][0].where).toEqual({
+      slug: 'eco-studio',
+      status: 'ACTIVE',
+    });
+    expect(product.findMany.mock.calls[0][0].where.shopId).toBe('shop-1');
+    expect(result.shop).toEqual({
+      ...SHOP,
+      description: { en: 'Linen clothing' },
+      logoUrl: null,
+    });
+
+    // Pending, suspended or closed shops are not found.
+    await expect(
+      service.listProducts(q({ shop: 'pending-shop' })),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('includes sub-categories and 404s an unknown category', async () => {
