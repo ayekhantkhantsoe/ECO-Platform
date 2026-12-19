@@ -319,6 +319,7 @@ function BagLine({
           <ProductImage
             image={line.product.image}
             name=""
+            sizes="112px"
             className={cn(
               'h-[120px] w-24 sm:h-[136px] sm:w-28',
               blocked && 'opacity-60',

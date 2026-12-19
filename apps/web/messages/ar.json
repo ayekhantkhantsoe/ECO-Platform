@@ -438,6 +438,28 @@
       "removeNamed": "إزالة {name}",
       "makeDefault": "تعيين كافتراضي",
       "actionFailed": "لم ينجح ذلك. حاول مرة أخرى."
+    },
+    "productImages": {
+      "title": "صور المنتج",
+      "hint": "حتى {max} صور بصيغة JPEG أو PNG أو WebP، بحجم {mb} ميغابايت كحدٍّ أقصى للصورة. الصورة الأولى هي الغلاف.",
+      "add": "إضافة صور",
+      "uploading": "جارٍ الرفع…",
+      "cover": "الغلاف",
+      "makeCover": "اجعلها الغلاف",
+      "remove": "إزالة الصورة",
+      "confirmRemove": "إزالة هذه الصورة؟",
+      "errors": {
+        "generic": "حدث خطأ ما. حاول مرة أخرى.",
+        "forbidden": "لا يمكنك تعديل صور هذا المنتج.",
+        "tooBig": "حجم {name} أكبر من 5 ميغابايت.",
+        "wrongType": "{name} ليست صورة بصيغة JPEG أو PNG أو WebP.",
+        "IMAGE_LIMIT": "وصل هذا المنتج إلى الحد الأقصى لعدد الصور.",
+        "IMAGE_REJECTED": "هذا الملف ليس صورة JPEG أو PNG أو WebP أقل من 5 ميغابايت.",
+        "IMAGE_NOT_UPLOADED": "لم يكتمل الرفع. حاول مرة أخرى.",
+        "STORAGE_NOT_CONFIGURED": "تخزين الصور غير مُعدّ بعد.",
+        "STORAGE_UNAVAILABLE": "تعذّر الوصول إلى تخزين الصور الآن. حاول لاحقًا.",
+        "STORAGE_ERROR": "رفض تخزين الصور الطلب. حاول لاحقًا."
+      }
     }
   },
   "address": {

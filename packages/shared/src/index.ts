@@ -5,4 +5,5 @@ export * from './catalog-types.js';
 export * from './countries.js';
 export * from './locale.js';
 export * from './money.js';
+export * from './product-images.js';
 export * from './status.js';

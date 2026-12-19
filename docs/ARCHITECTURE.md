@@ -122,3 +122,7 @@ the migration. Timestamps are UTC (`timestamptz`). `User.id` = Supabase auth use
 | Web | `pnpm dev` :3000 | Vercel (root dir `apps/web`)                                                                                                      |
 | API | `pnpm dev` :4000 | Render (build `pnpm install && pnpm --filter @eco/api... build`, start `pnpm --filter @eco/api start:prod`, health `/api/health`) |
 | DB  | Docker Postgres  | Supabase (`DATABASE_URL` = pooler :6543, `DIRECT_URL` = :5432). Not Render's free Postgres.                                       |
+
+## Product photos
+
+Photos upload straight from the browser to a public Supabase Storage bucket using a one-time token the API issues after checking who may edit the product; the API then verifies and registers the file. See `docs/STORAGE.md`.

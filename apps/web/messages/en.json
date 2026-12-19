@@ -438,6 +438,28 @@
       "removeNamed": "Remove {name}",
       "makeDefault": "Set as default",
       "actionFailed": "That didn't work. Try again."
+    },
+    "productImages": {
+      "title": "Product photos",
+      "hint": "Up to {max} photos, JPEG, PNG or WebP, {mb} MB each. The first photo is the cover.",
+      "add": "Add photos",
+      "uploading": "Uploading…",
+      "cover": "Cover",
+      "makeCover": "Make cover",
+      "remove": "Remove photo",
+      "confirmRemove": "Remove this photo?",
+      "errors": {
+        "generic": "Something went wrong. Try again.",
+        "forbidden": "You can't change this product's photos.",
+        "tooBig": "{name} is larger than 5 MB.",
+        "wrongType": "{name} isn't a JPEG, PNG or WebP photo.",
+        "IMAGE_LIMIT": "This product already has the maximum number of photos.",
+        "IMAGE_REJECTED": "That file isn't a JPEG, PNG or WebP photo under 5 MB.",
+        "IMAGE_NOT_UPLOADED": "The upload didn't finish. Try again.",
+        "STORAGE_NOT_CONFIGURED": "Photo storage isn't set up yet.",
+        "STORAGE_UNAVAILABLE": "Photo storage isn't reachable right now. Try again soon.",
+        "STORAGE_ERROR": "Photo storage refused the request. Try again soon."
+      }
     }
   },
   "address": {

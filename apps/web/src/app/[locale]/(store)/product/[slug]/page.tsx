@@ -75,15 +75,18 @@ async function Product({
             image={product.images[0] ?? null}
             name={name.value}
             className="aspect-[4/5] w-full"
+            sizes="(min-width: 1024px) 55vw, 100vw"
+            priority
           />
           {product.images.length > 1 ? (
             <ul className="grid grid-cols-4 gap-3">
-              {product.images.slice(1, 5).map((image, i) => (
+              {product.images.slice(1).map((image, i) => (
                 <li key={image.url}>
                   <ProductImage
                     image={image}
                     name={t('imageOf', { n: i + 2, name: name.value })}
                     className="aspect-square w-full"
+                    sizes="(min-width: 1024px) 14vw, 25vw"
                   />
                 </li>
               ))}
