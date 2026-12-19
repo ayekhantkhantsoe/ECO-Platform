@@ -25,7 +25,8 @@ cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
 
 pnpm db:up                   # start Postgres in Docker
-pnpm db:migrate --name init  # first time only: creates prisma/migrations
+pnpm db:generate             # Prisma client
+pnpm --filter @eco/api db:deploy   # apply the existing migrations (use `pnpm db:migrate --name <change>` only when you change the schema)
 pnpm --filter @eco/api db:seed
 
 pnpm dev                     # web → http://localhost:3000  ·  api → http://localhost:4000/api/health

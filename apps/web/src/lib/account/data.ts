@@ -12,6 +12,7 @@ export type Profile = {
   fullName: string | null;
   locale: string;
   marketingOptIn: boolean;
+  role: 'CUSTOMER' | 'SELLER' | 'STAFF' | 'ADMIN';
 };
 
 export type SavedAddress = {
