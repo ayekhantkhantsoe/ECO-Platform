@@ -23,19 +23,19 @@ apps/web  ──HTTP (Bearer Supabase token)──▶  apps/api  ──Prisma─
 Each module lives in `apps/api/src/modules/<name>` with a matching area in `apps/web`.
 One owner per module; shared contracts (money, statuses, quote, address) are reviewed together.
 
-| Module        | Scope                                                     | Web routes                                             | Spec   |
-| ------------- | --------------------------------------------------------- | ------------------------------------------------------ | ------ |
-| users         | Profile, addresses, roles                                 | `/account/*`                                           | §2     |
-| catalog       | Categories, products, variants, stock                     | `/shop`, `/category`, `/product`, `/admin/catalog`     | S2, S9 |
-| cart          | Account cart, guest-cart merge                            | `/cart`                                                | S5     |
-| checkout      | Ordinary checkout attempts (idempotent)                   | `/checkout`                                            | S5     |
-| orders        | Orders, receipts, F09 add-ons                             | `/account/orders`, `/admin/orders`                     | §4     |
-| payments      | `PaymentProvider` port, Stripe adapter, webhooks, refunds | —                                                      | §7     |
-| conversations | Threads + versioned quotes for F01/F05/F06/F07            | `/account/conversations`, `/admin/inbox`               | S4, S8 |
-| boards        | Mix & Match boards                                        | `/mix-match`                                           | S3     |
-| campaigns     | Group buy                                                 | `/buy-together`                                        | S6     |
-| gifts         | Gift links, claims, gift balance                          | `/gifts`, `/gift/[token]`                              | S7     |
-| returns       | Returns + refunds                                         | `/account/returns`, `/admin/returns`, `/admin/refunds` | §3     |
+| Module        | Scope                                                     | Web routes                                                   | Spec   |
+| ------------- | --------------------------------------------------------- | ------------------------------------------------------------ | ------ |
+| users         | Profile, addresses, roles                                 | `/account/*`                                                 | §2     |
+| catalog       | Shops, categories, products, variants, stock              | `/shop`, `/shops`, `/category`, `/product`, `/admin/catalog` | S2, S9 |
+| cart          | Account cart, guest-cart merge                            | `/cart`                                                      | S5     |
+| checkout      | Ordinary checkout attempts (idempotent)                   | `/checkout`                                                  | S5     |
+| orders        | Orders, receipts, F09 add-ons                             | `/account/orders`, `/admin/orders`                           | §4     |
+| payments      | `PaymentProvider` port, Stripe adapter, webhooks, refunds | —                                                            | §7     |
+| conversations | Threads + versioned quotes for F01/F05/F06/F07            | `/account/conversations`, `/admin/inbox`                     | S4, S8 |
+| boards        | Mix & Match boards                                        | `/mix-match`                                                 | S3     |
+| campaigns     | Group buy                                                 | `/buy-together`                                              | S6     |
+| gifts         | Gift links, claims, gift balance                          | `/gifts`, `/gift/[token]`                                    | S7     |
+| returns       | Returns + refunds                                         | `/account/returns`, `/admin/returns`, `/admin/refunds`       | §3     |
 
 Suggested split from spec §8 — **Developer A:** customer shell, catalog, boards, localization.
 **Developer B:** account/checkout, conversations/quotes, campaigns, gifts, staff workflows.
@@ -51,6 +51,48 @@ quotes + staff inbox → boards/assisted requests → campaigns/refunds → gift
 - Prices are stored VAT-inclusive (design assumption, pending sign-off). Stripe minimum: AED 2.00.
 
 **Locale, destination, currency are three separate settings** (spec §7). Locale = UI language only.
+
+**Addresses** (`packages/shared/src/address.ts`)
+
+- `ADDRESS_FORMATS` decides, per country, which fields a form shows, which are required, their
+  labels, postcode rules and the printed order. The API validates with it and the web form is
+  built from it, so they can't drift. Unknown countries use a generic format.
+- Fields a country doesn't use are stored as NULL (never a fake `00000`). Phones are stored in E.164.
+- Any country can be saved; only `DELIVERY_COUNTRIES` (today `AE`) can be chosen at checkout.
+- At most 10 addresses and exactly one default per user (moved in a transaction by `AddressesService`).
+
+**Marketplace (decision D01a)**
+
+- ECO is a marketplace: every `Product` belongs to a `Shop` (`shopId`, required). A shop has an
+  optional `ownerId` (the seller, one shop per user for now; NULL for shops ECO runs itself and the
+  demo shops) and a `status`: `PENDING`, `ACTIVE`, `SUSPENDED`, `CLOSED`.
+- Customers only see products that are `ACTIVE` in an `ACTIVE` shop (`VISIBLE_PRODUCT` in
+  `catalog.service.ts`). Changing a shop's status hides or shows all its products at once; bag lines of a
+  hidden shop show as `UNAVAILABLE`.
+- `Role` gains `SELLER`. `STAFF`/`ADMIN` stay ECO's own team.
+- Product cards, product detail and bag lines carry `shop: ShopRef` ("Sold by …"). `CartView.groups`
+  lists active bag lines per shop with each shop's subtotal; delivery per shop is not priced until
+  open question 3 (who delivers) is answered. `/shops/<slug>` is the shop's own product list
+  (`?shop=<slug>` on the list API).
+- Not built yet (waiting on the open questions in the decision log): seller sign-up and shop
+  settings, seller product management, admin approval, commission, payouts (Stripe Connect), shop team members.
+
+**Catalog and bag**
+
+- Lists (`GET /api/catalog/products`) take `q`, `category` (includes sub-categories), `shop`, `priceMin/priceMax`
+  (fils), `size`, `color`, `brand`, `inStock`, `sort`, `page`. "Show more" grows the list by 24
+  (page N = first N×24). Facets are counted on search + category only, so picking one size keeps the others visible.
+- Search matches English and Arabic names, brand, shop name and category name (case-insensitive). With no
+  results the API suggests a spelling from the catalog's own words. Matches are sorted in memory,
+  capped at 2,000 — move sorting and paging into SQL (and add `pg_trgm`) if the catalog outgrows that.
+- `Product.priceFromMinor` is a denormalized "from" price for sorting; call
+  `CatalogService.refreshPriceFrom()` whenever variant prices change (the seed sets it directly).
+- The bag never reserves stock. Every bag response is the whole priced bag (`CartView`) with per-line
+  `issue` (`UNAVAILABLE`, `OUT_OF_STOCK`, `QUANTITY_REDUCED`) and `previousPrice`, so the UI shows
+  changes instead of applying them silently. Max 10 units per line, 50 lines per bag.
+- Guests: lines in `localStorage` (`eco.bag.v1`), priced by `POST /api/cart/quote`. After sign-in,
+  `CartProvider` (web, app-wide) calls `POST /api/cart/merge` once, then clears the device bag;
+  the merge report drives the A9 notice. Response shapes live in `packages/shared` (`catalog-types.ts`, `cart-types.ts`).
 
 **i18n / RTL**
 
@@ -80,3 +122,49 @@ the migration. Timestamps are UTC (`timestamptz`). `User.id` = Supabase auth use
 | Web | `pnpm dev` :3000 | Vercel (root dir `apps/web`)                                                                                                      |
 | API | `pnpm dev` :4000 | Render (build `pnpm install && pnpm --filter @eco/api... build`, start `pnpm --filter @eco/api start:prod`, health `/api/health`) |
 | DB  | Docker Postgres  | Supabase (`DATABASE_URL` = pooler :6543, `DIRECT_URL` = :5432). Not Render's free Postgres.                                       |
+
+## Product photos
+
+Photos upload straight from the browser to a public Supabase Storage bucket using a one-time token the API issues after checking who may edit the product; the API then verifies and registers the file. See `docs/STORAGE.md`.
+
+## Becoming a seller
+
+A customer applies at `/account/sell` (shop name, individual or company, phone, optional trade licence number, categories, 3–5 example products, acceptance of the prohibited-items rules). The API creates their `Shop` as `PENDING` plus a `SellerApplication`. Staff review at `/admin/sellers`: **approve** makes the shop `ACTIVE`, stores the approved categories in `Shop.allowedCategoryIds` and turns a `CUSTOMER` into a `SELLER`; **reject** closes the shop and records a reason, and the applicant can fix and resubmit. Anyone may apply (decision M1); Stripe Connect handles identity checks later. Not built yet: Stripe onboarding, restricting products to the approved categories, product review before going live, and reporting; per decision M4 products currently go live straight away.
+
+## Seller products
+
+An approved seller manages their own products at `/account/shop` (list), `/account/shop/products/new` and `/account/shop/products/<id>` (edit), with photos at `.../images`. API: `GET/POST /seller/products`, `GET/PUT /seller/products/:id`. A product has a name and description (English required, Arabic optional), a category, optional brand, a status (`DRAFT`, `ACTIVE` = live, `ARCHIVED`) and one or more variants (options such as size/colour, price in fils, optional genuine former price, stock, SKU). Updating replaces the variant list: variants left out are deleted together with any bag lines holding them (revisit once orders exist: a variant that was ever bought must be kept). Products go live as soon as the seller sets them `ACTIVE` (decision M4); `Shop.allowedCategoryIds` is recorded on approval but not enforced.
+
+## Moderation (decision M4)
+
+Products go live straight away, so staff act afterwards. Staff (STAFF/ADMIN) open `/admin/catalog` to search every product and hide one with a reason, and `/admin/shops` to suspend or reactivate a shop with a reason. API: `GET /admin/products` (`?q=`, `?hidden=1`), `POST /admin/products/:id/hide|restore`, `GET /admin/shops`, `POST /admin/shops/:id/suspend|reactivate` (409 `INVALID_STATE` when the shop is in the wrong state). A hidden product keeps `Product.hiddenAt` and `hiddenReason`; this is separate from the seller's own `status`, so the seller cannot publish it again. Customers only see products with `status = ACTIVE`, `hiddenAt = null` and an ACTIVE shop (`VISIBLE_PRODUCT`; the bag uses the same rule, so such lines become unavailable). The seller sees the reason on their product list and edit page; a suspended shop (`Shop.suspendedReason`) shows the reason on `/account/shop` and cannot edit products until reactivated. There is no audit log yet: who acted and when is not recorded.
+
+## Checkout and orders
+
+Flow (spec S5, decisions M3 and M9): bag → `/checkout` (pick a saved address, review per-shop lines, delivery and total) → **Place order** → `/checkout/pay/<orderId>` → `/account/orders/<orderId>`. `GET /checkout/summary` calculates everything on the server; `POST /checkout` (`addressId`, `idempotencyKey`, `expectedTotalMinor`) places the order in one transaction: it re-checks every line (available, not hidden, shop active, not your own shop, enough stock), refuses if the total differs from what the customer saw (409 `PRICE_CHANGED`), takes stock with a conditional update so it cannot oversell, writes one `Order` with one `ShopOrder` per seller and `OrderItem` copies of name, options, SKU, image and price, and empties those bag lines. Repeating the same `idempotencyKey` returns the same order. Delivery is a flat AED 15 per shop, VAT included (`DELIVERY_FEE_MINOR`); a per-shop fee comes with shop settings.
+
+Two separate tracks, never one badge: `Order.paymentStatus` (REQUIRES_PAYMENT → SUCCEEDED, or CANCELED) and `ShopOrder.fulfillmentStatus` (UNFULFILLED → PACKING → SHIPPED → DELIVERED). Customers: `GET /orders`, `GET /orders/:id`, `POST /orders/:id/cancel` (unpaid only; gives the stock back). Sellers: `GET /seller/orders` (paid orders of their shop only) and `POST /seller/orders/:id/advance` (one step forward, guarded against double clicks).
+
+**Payment is a stand-in for now.** `POST /orders/:id/test-pay` marks an order paid; it is on outside production and controlled by `ALLOW_TEST_PAYMENTS`. Stripe replaces it: the payment form creates a PaymentIntent through the `PaymentProvider` adapter and only a verified webhook may set `SUCCEEDED`.
+
+Not built yet: commission snapshot (M2), payouts (M5), returns and refunds (M8), per-shop delivery settings, seller cancel.
+
+## Home page and navigation
+
+The home page (`/`, spec S1) is built on the existing catalog API, with no endpoint of its own: `components/home/home-sections.tsx` shows a hero (text on one side, the three newest product photos on the other), a category grid (each tile on a photo of one of that category's newest products, name always visible) and "A few good finds" (the eight newest in-stock products). The hero and the rail share one request through `getNewest()` (`home-data.ts`, wrapped in React `cache`). Everything uses `VISIBLE_PRODUCT`, so hidden products and suspended shops never show. Each block loads on its own behind `Suspense`: an empty feed hides the rail, a failed load shows only that block's error (the rail has Retry and Browse the shop), never a blank page.
+
+Not built from S1: the Buy Together feature, Shop My Budget, Find It for Me, the gift strip, "Make a bundle" and the header search suggestions. Product photos stand in for the editorial hero photograph.
+
+Two shared UI pieces came with it. `NavLink` (`components/layout/nav-link.tsx`) marks the current page with `aria-current="page"` and an active style; the desktop header uses it (Shop also covers category, product, shop and search pages) and so do the staff sidebar and phone strip. The current path is runtime data, so it streams in behind `Suspense` and the prerendered link has no marker, the same pattern as the mobile bottom nav. `Select` (`components/ui/select.tsx`) wraps a native `<select>` with our own arrow at the end edge (right in English, left in Arabic); the language switcher and the catalog sort use it. Use it for any new dropdown instead of a bare `<select>`.
+
+## Unpaid orders, order emails and staff orders
+
+**Unpaid orders expire.** An order that is not paid within 30 minutes (`UNPAID_ORDER_TTL_MINUTES`) is cancelled and its stock goes back on sale. `OrdersExpiryJob` runs `OrdersService.expireUnpaid()` once a minute (a plain timer, off under test, so no scheduler package). Each order is claimed with a conditional update (`REQUIRES_PAYMENT` and old enough), so it is safe on several API instances and cannot race with a payment or the customer's own cancel: whichever update lands first wins and stock is returned exactly once. Paying an order that is already too old answers `409 EXPIRED` (and cancels it). `OrderView.expiresAt` carries the deadline; the pay page and the order page show the minutes left. A future Stripe webhook must apply the same rule: only an order still `REQUIRES_PAYMENT` can become paid.
+
+**Order emails.** `EmailService` (global `NotificationsModule`) is the only place that knows the provider: Resend over HTTP when `RESEND_API_KEY` is set, otherwise nothing is sent (printed to the log outside production). `OrderEmails` sends plain-text mail in the reader's `User.locale` (English or Arabic): a receipt to the customer and a "pack this" notice to each shop owner when an order is paid, and a note to the customer when a shop marks its part shipped or delivered. Email is a courtesy and never throws, so a mail problem cannot undo a payment; failures are logged without addresses. Customers who signed in by phone have no email and get none. Text lives in `order-email-templates.ts`.
+
+**Staff orders.** `GET /admin/orders` (search by order number, customer email or name; payment filter; 25 per page) and `GET /admin/orders/:id` for STAFF/ADMIN, shown at `/admin/orders` and `/admin/orders/<id>`. Read only: cancelling and refunding a paid order belong to returns and refunds (M8). The customer's receipt and the staff view share `OrderBody`.
+
+## Card payment (Stripe Checkout)
+
+The customer pays on Stripe's hosted page, so ECO never touches card data and `apps/web` holds no Stripe key. `POST /orders/:id/checkout-session` (owner only, unpaid, not expired) asks the `PaymentProvider` for a page with return links in the customer's language and returns its address; the web action redirects there. **Only the webhook marks an order paid:** `POST /payments/webhooks/stripe` verifies the signature against the raw body (`STRIPE_WEBHOOK_SECRET`), and `OrderPayments.handle` flips the order with a conditional update (`REQUIRES_PAYMENT` → `SUCCEEDED`), so receiving the same event twice does nothing. It refuses to mark an order paid when the amount differs. A payment that arrives after the order was cancelled (expired) is refunded automatically (idempotency key `late-<orderId>`). The page the customer returns to shows a "confirming" note until the webhook lands. `GET /payments/options` tells the pay page whether card payment (both Stripe keys set) and the labelled test payment are on. Locally: `stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed --forward-to localhost:4000/api/payments/webhooks/stripe`.

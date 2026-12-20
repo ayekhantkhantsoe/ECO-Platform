@@ -1,5 +1,7 @@
-import { PagePlaceholder } from '@/components/layout/page-placeholder';
+import { redirect } from '@/i18n/navigation';
+import { getLocale } from 'next-intl/server';
 
-export default function AccountPage() {
-  return <PagePlaceholder titleKey="account" specRef="§2 sitemap" />;
+/** /account opens on the profile (U1). */
+export default async function AccountPage() {
+  redirect({ href: '/account/profile', locale: await getLocale() });
 }
