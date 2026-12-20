@@ -8,6 +8,7 @@ const GROUPS = [
     key: 'commerce',
     links: [
       { href: '/admin/catalog', page: 'adminCatalog' },
+      { href: '/admin/sellers', page: 'adminSellers' },
       { href: '/admin/orders', page: 'adminOrders' },
       { href: '/admin/campaigns', page: 'adminCampaigns' },
       { href: '/admin/gifts', page: 'adminGifts' },
@@ -30,7 +31,7 @@ const GROUPS = [
   },
 ] as const;
 
-/** 240px desktop sidebar (spec §2). TODO: mobile navigation drawer + inbox count + staff identity. */
+/** 240px desktop sidebar (spec §2). TODO: inbox count + staff identity. Phones use AdminMobileNav. */
 export function AdminSidebar() {
   const t = useTranslations();
   return (
@@ -66,6 +67,48 @@ export function AdminSidebar() {
       >
         {t('nav.backToStore')}
       </Link>
+    </nav>
+  );
+}
+
+/** Phones and tablets: the same links as a scrollable strip at the top (the sidebar is desktop-only). */
+export function AdminMobileNav() {
+  const t = useTranslations();
+  return (
+    <nav
+      aria-label={t('nav.staff')}
+      className="-mx-4 mb-6 overflow-x-auto border-b px-4 pb-3 lg:hidden"
+    >
+      <ul className="flex gap-1 whitespace-nowrap">
+        <li>
+          <Link
+            href="/admin"
+            className="block rounded-md px-3 py-2 text-sm font-semibold hover:bg-muted"
+          >
+            {t('common.brand')} · {t('nav.staff')}
+          </Link>
+        </li>
+        {GROUPS.map((group) =>
+          group.links.map((link) => (
+            <li key={link.href}>
+              <Link
+                href={link.href}
+                className="block rounded-md px-3 py-2 text-sm hover:bg-muted"
+              >
+                {t(`pages.${link.page}`)}
+              </Link>
+            </li>
+          )),
+        )}
+        <li>
+          <Link
+            href="/"
+            className="block rounded-md px-3 py-2 text-sm text-primary hover:bg-muted"
+          >
+            {t('nav.backToStore')}
+          </Link>
+        </li>
+      </ul>
     </nav>
   );
 }

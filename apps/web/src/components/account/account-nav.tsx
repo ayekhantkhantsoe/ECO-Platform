@@ -14,6 +14,7 @@ const ITEMS = [
   { href: '/account/group-buys', key: 'groupBuys' },
   { href: '/account/gifts', key: 'gifts' },
   { href: '/account/boards', key: 'boards' },
+  { href: '/account/sell', key: 'sell' },
 ] as const;
 
 /** Account side navigation (U1/U2). Horizontal scroller on phones. */

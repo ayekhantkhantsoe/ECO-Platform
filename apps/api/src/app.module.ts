@@ -15,6 +15,7 @@ import { GiftsModule } from './modules/gifts/gifts.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { ReturnsModule } from './modules/returns/returns.module.js';
+import { SellerModule } from './modules/seller/seller.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -25,6 +26,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     // Feature modules — one owner each (see docs/ARCHITECTURE.md).
     UsersModule,
     CatalogModule,
+    SellerModule,
     CartModule,
     CheckoutModule,
     OrdersModule,

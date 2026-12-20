@@ -69,7 +69,9 @@
     "adminCustomers": "Customers",
     "adminSettings": "Settings",
     "adminAudit": "Audit log",
-    "sellerShop": "Seller's shop"
+    "sellerShop": "Seller's shop",
+    "sell": "Sell on ECO",
+    "adminSellers": "Seller applications"
   },
   "auth": {
     "common": {
@@ -383,7 +385,8 @@
       "conversations": "Offers & requests",
       "groupBuys": "Group buys",
       "gifts": "Gifts",
-      "boards": "Saved boards"
+      "boards": "Saved boards",
+      "sell": "Sell on ECO"
     },
     "profile": {
       "title": "Profile & sign-in",
@@ -460,6 +463,41 @@
         "STORAGE_UNAVAILABLE": "Photo storage isn't reachable right now. Try again soon.",
         "STORAGE_ERROR": "Photo storage refused the request. Try again soon."
       }
+    },
+    "sell": {
+      "title": "Sell on ECO",
+      "intro": "Tell us about your shop and what you plan to sell. Our team reviews every application before a shop goes live.",
+      "shopSection": "Your shop",
+      "shopName": "Shop name",
+      "phone": "Phone number",
+      "phoneHint": "Include the country code, e.g. +971 50 123 4567.",
+      "license": "Trade licence number (optional)",
+      "licenseHint": "If you have a UAE trade licence, add its number. Our payment partner checks your identity separately.",
+      "categoriesSection": "What will you sell?",
+      "categoriesHint": "Choose every category you plan to sell in. You can only list products in approved categories.",
+      "samplesSection": "Example products",
+      "samplesHint": "Show us at least {min} things you plan to sell. Prices are only a guide.",
+      "sampleName": "Product {n}",
+      "samplePrice": "Price (AED)",
+      "sampleDescription": "Short description",
+      "terms": "I will only sell legal products, and I will not sell items ECO prohibits, such as weapons, medicines, alcohol, drugs or counterfeit goods.",
+      "submit": "Send application",
+      "submitting": "Sending…",
+      "pending": "Your application for {shop} is being reviewed. We will let you know when there is a decision.",
+      "approved": "{shop} has been approved. You can now sell on ECO.",
+      "rejected": "Your last application was not approved: {reason} You can fix it and send it again.",
+      "errors": {
+        "invalid": "Check the form: fill in every required field, choose a category and give at least 3 example products.",
+        "exists": "You already have an application.",
+        "category": "One of the categories is no longer available. Choose again.",
+        "failed": "Something went wrong. Try again.",
+        "signedOut": "Sign in again to continue."
+      },
+      "businessType": "Who is selling?",
+      "businessTypes": {
+        "INDIVIDUAL": "An individual",
+        "COMPANY": "A company"
+      }
     }
   },
   "address": {
@@ -512,5 +550,23 @@
     "makeDefault": "Use as my default delivery address",
     "saving": "Saving…",
     "save": "Save address"
+  },
+  "admin": {
+    "sellers": {
+      "title": "Seller applications",
+      "empty": "No applications are waiting.",
+      "license": "Licence",
+      "categories": "Categories",
+      "samples": "Examples",
+      "approve": "Approve",
+      "reject": "Reject",
+      "reason": "Reason for rejecting",
+      "reasonPlaceholder": "Reason the applicant will see",
+      "businessType": "Seller type",
+      "businessTypes": {
+        "INDIVIDUAL": "Individual",
+        "COMPANY": "Company"
+      }
+    }
   }
 }

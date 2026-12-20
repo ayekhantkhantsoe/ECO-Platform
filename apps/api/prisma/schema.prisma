@@ -61,9 +61,10 @@ model User {
   createdAt      DateTime @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @db.Timestamptz(3)
 
-  addresses Address[]
-  cart      Cart?
-  shop      Shop?
+  addresses         Address[]
+  cart              Cart?
+  shop              Shop?
+  sellerApplication SellerApplication?
 }
 
 model Address {
@@ -102,25 +103,70 @@ model Address {
 /// A seller's shop on the ECO marketplace (D01a). One shop per owner for now; shop team
 /// members (open question 7) would add a ShopMember table later.
 model Shop {
-  id          String     @id @default(uuid()) @db.Uuid
+  id                 String             @id @default(uuid()) @db.Uuid
   /// URL name, e.g. "casa-lino"
-  slug        String     @unique
+  slug               String             @unique
   /// The shop's own brand name. Not translated.
-  name        String
+  name               String
   /// Localized text keyed by locale: { "en": "...", "ar": "..." }
-  description Json       @default("{}")
-  logoUrl     String?
-  status      ShopStatus @default(PENDING)
+  description        Json               @default("{}")
+  logoUrl            String?
+  status             ShopStatus         @default(PENDING)
   /// The seller. NULL only for shops ECO runs itself (and demo shops).
-  ownerId     String?    @unique @db.Uuid
-  owner       User?      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  ownerId            String?            @unique @db.Uuid
+  owner              User?              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   /// ISO 3166-1 alpha-2 country the shop trades from
-  countryCode String     @default("AE") @db.Char(2)
-  products    Product[]
-  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+  countryCode        String             @default("AE") @db.Char(2)
+  /// Categories ECO approved this shop to sell in. Empty on ECO-run and demo shops (= no restriction).
+  allowedCategoryIds String[]           @default([]) @db.Uuid
+  businessType       BusinessType       @default(INDIVIDUAL)
+  products           Product[]
+  application        SellerApplication?
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
 
   @@index([status])
+}
+
+/// Who runs a shop (decision M1: anyone may sell; Stripe does the identity checks).
+enum BusinessType {
+  INDIVIDUAL
+  COMPANY
+}
+
+enum SellerApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A customer's request to sell on ECO. Applying creates the owner's Shop as PENDING;
+/// approving activates it and makes the user a SELLER. A rejected applicant may resubmit
+/// (the same row and shop are reused).
+model SellerApplication {
+  id              String                  @id @default(uuid()) @db.Uuid
+  userId          String                  @unique @db.Uuid
+  user            User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  shopId          String                  @unique @db.Uuid
+  shop            Shop                    @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  status          SellerApplicationStatus @default(PENDING)
+  phone           String
+  /// Trade licence number, only for companies and optional (decision M1); ECO checks it outside the app.
+  licenseNumber   String?
+  /// Categories the applicant wants to sell in (Category ids).
+  categoryIds     String[]                @db.Uuid
+  /// [{ "name": "…", "description": "…", "priceAed": 49.5 }], 3 to 5 examples of what they sell
+  samples         Json
+  /// When the applicant accepted the prohibited-items rules
+  termsAcceptedAt DateTime                @db.Timestamptz(3)
+  rejectionReason String?
+  /// Staff user who decided (no relation: kept even if that account changes)
+  reviewedById    String?                 @db.Uuid
+  reviewedAt      DateTime?               @db.Timestamptz(3)
+  createdAt       DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime                @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
 }
 
 model Category {

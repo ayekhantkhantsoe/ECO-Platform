@@ -2,7 +2,10 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 
-import { AdminSidebar } from '@/components/layout/admin-sidebar';
+import {
+  AdminMobileNav,
+  AdminSidebar,
+} from '@/components/layout/admin-sidebar';
 import { SkipLink } from '@/components/layout/skip-link';
 import { getProfile } from '@/lib/account/data';
 import { ApiError } from '@/lib/api-client';
@@ -21,7 +24,8 @@ export default function AdminLayout({
       <SkipLink />
       <div className="flex min-h-dvh">
         <AdminSidebar />
-        <main id="main" className="flex-1 px-4 py-6 md:px-6 lg:px-10">
+        <main id="main" className="min-w-0 flex-1 px-4 py-6 md:px-6 lg:px-10">
+          <AdminMobileNav />
           <Suspense fallback={null}>
             <StaffOnly>{children}</StaffOnly>
           </Suspense>

@@ -126,3 +126,7 @@ the migration. Timestamps are UTC (`timestamptz`). `User.id` = Supabase auth use
 ## Product photos
 
 Photos upload straight from the browser to a public Supabase Storage bucket using a one-time token the API issues after checking who may edit the product; the API then verifies and registers the file. See `docs/STORAGE.md`.
+
+## Becoming a seller
+
+A customer applies at `/account/sell` (shop name, individual or company, phone, optional trade licence number, categories, 3–5 example products, acceptance of the prohibited-items rules). The API creates their `Shop` as `PENDING` plus a `SellerApplication`. Staff review at `/admin/sellers`: **approve** makes the shop `ACTIVE`, stores the approved categories in `Shop.allowedCategoryIds` and turns a `CUSTOMER` into a `SELLER`; **reject** closes the shop and records a reason, and the applicant can fix and resubmit. Anyone may apply (decision M1); Stripe Connect handles identity checks later. Not built yet: Stripe onboarding, restricting products to the approved categories, product review before going live, and reporting; per decision M4 products currently go live straight away.
