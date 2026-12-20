@@ -17,20 +17,34 @@ const ITEMS = [
   { href: '/account/sell', key: 'sell' },
 ] as const;
 
+const SHOP_ITEM = { href: '/account/shop', key: 'shop' } as const;
+
+/** Sellers get "My shop" just before "Sell on ECO". */
+function itemsFor(isSeller: boolean) {
+  if (!isSeller) return ITEMS;
+  return [...ITEMS.slice(0, -1), SHOP_ITEM, ITEMS[ITEMS.length - 1]!];
+}
+
 /** Account side navigation (U1/U2). Horizontal scroller on phones. */
-export function AccountNav() {
+export function AccountNav({ isSeller = false }: { isSeller?: boolean }) {
   return (
-    <Suspense fallback={<AccountNavView pathname={null} />}>
-      <ActiveAccountNav />
+    <Suspense fallback={<AccountNavView pathname={null} isSeller={isSeller} />}>
+      <ActiveAccountNav isSeller={isSeller} />
     </Suspense>
   );
 }
 
-function ActiveAccountNav() {
-  return <AccountNavView pathname={usePathname()} />;
+function ActiveAccountNav({ isSeller }: { isSeller: boolean }) {
+  return <AccountNavView pathname={usePathname()} isSeller={isSeller} />;
 }
 
-function AccountNavView({ pathname }: { pathname: string | null }) {
+function AccountNavView({
+  pathname,
+  isSeller,
+}: {
+  pathname: string | null;
+  isSeller: boolean;
+}) {
   const t = useTranslations('account.nav');
   return (
     <nav
@@ -41,7 +55,7 @@ function AccountNavView({ pathname }: { pathname: string | null }) {
         {t('label')}
       </p>
       <ul className="flex gap-1 lg:flex-col">
-        {ITEMS.map(({ href, key }) => {
+        {itemsFor(isSeller).map(({ href, key }) => {
           const active = pathname?.startsWith(href) ?? false;
           return (
             <li key={key} className="shrink-0">

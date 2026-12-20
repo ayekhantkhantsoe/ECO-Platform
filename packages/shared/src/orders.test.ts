@@ -4,6 +4,8 @@ import {
   checkoutInputSchema,
   DELIVERY_FEE_MINOR,
   NEXT_FULFILLMENT,
+  UNPAID_ORDER_TTL_MINUTES,
+  unpaidOrderExpiry,
 } from './orders.js';
 
 const valid = {
@@ -40,5 +42,15 @@ describe('fulfilment steps', () => {
 
   it('has a delivery fee above the minimum charge on its own', () => {
     expect(DELIVERY_FEE_MINOR).toBeGreaterThan(0);
+  });
+});
+
+describe('unpaid order expiry', () => {
+  it('holds stock for 30 minutes', () => {
+    expect(UNPAID_ORDER_TTL_MINUTES).toBe(30);
+    const placed = new Date('2026-12-20T10:00:00Z');
+    expect(unpaidOrderExpiry(placed).toISOString()).toBe(
+      '2026-12-20T10:30:00.000Z',
+    );
   });
 });

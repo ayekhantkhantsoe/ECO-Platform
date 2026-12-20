@@ -103,8 +103,9 @@ export async function advanceShopOrder(formData: FormData): Promise<void> {
   refresh();
 }
 
-/** Already paid, cancelled or moved on: the page you land on shows the real state. */
+/** Already paid, cancelled, expired or moved on: the page you land on shows the real state. */
 function ignoreWrongState(error: unknown) {
-  if (errorCode(error) === 'INVALID_STATE') return;
+  const code = errorCode(error);
+  if (code === 'INVALID_STATE' || code === 'EXPIRED') return;
   throw error;
 }

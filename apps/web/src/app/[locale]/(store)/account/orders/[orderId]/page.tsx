@@ -1,4 +1,4 @@
-import { addressLines } from '@eco/shared';
+import { UNPAID_ORDER_TTL_MINUTES } from '@eco/shared';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -6,12 +6,12 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import { FormMessage } from '@/components/auth/fields';
-import { ShopLines } from '@/components/checkout/order-summary';
+import { OrderBody } from '@/components/orders/order-body';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api-client';
 import { param } from '@/lib/auth/paths';
-import { countryName, formatDate, formatPrice } from '@/lib/localized';
+import { formatDate } from '@/lib/localized';
 import { getOrder } from '@/lib/orders/data';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -66,8 +66,6 @@ async function Order({
     }
     throw error;
   }
-  const money = (amountMinor: number) =>
-    formatPrice({ amountMinor, currency: order.currency }, locale);
 
   return (
     <>
@@ -87,6 +85,18 @@ async function Order({
           <strong>{t(`paymentStatuses.${order.paymentStatus}`)}</strong>
         </p>
         {order.paymentStatus === 'REQUIRES_PAYMENT' ? (
+          <p className="text-sm text-muted-foreground">
+            {t('payWithin', {
+              minutes: minutesLeft(order.expiresAt),
+            })}
+          </p>
+        ) : null}
+        {order.paymentStatus === 'CANCELED' ? (
+          <p className="text-sm text-muted-foreground">
+            {t('cancelledNote', { minutes: UNPAID_ORDER_TTL_MINUTES })}
+          </p>
+        ) : null}
+        {order.paymentStatus === 'REQUIRES_PAYMENT' ? (
           <div className="pt-2">
             <Button asChild size="compact">
               <Link href={`/checkout/pay/${order.id}`}>{t('payNow')}</Link>
@@ -95,58 +105,16 @@ async function Order({
         ) : null}
       </div>
 
-      {order.shopOrders.map((s) => (
-        <div key={s.id} className="flex flex-col gap-2">
-          <p>
-            <span className="text-muted-foreground">{t('fulfillment')}: </span>
-            <strong>{t(`fulfillmentStatuses.${s.fulfillmentStatus}`)}</strong>
-          </p>
-          <ShopLines
-            shopName={s.shop.name}
-            lines={s.items.map((i) => ({ ...i, key: i.id }))}
-            subtotalMinor={s.subtotalMinor}
-            deliveryMinor={s.deliveryMinor}
-            currency={order.currency}
-            locale={locale}
-          />
-        </div>
-      ))}
-
-      <section className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-        <h2 className="font-semibold">{t('deliveryAddress')}</h2>
-        <address className="leading-relaxed not-italic">
-          {order.address.recipient}
-          {addressLines(order.address).map((line, index) => (
-            <span key={`${index}-${line}`} className="block">
-              <bdi>{line}</bdi>
-            </span>
-          ))}
-          <span className="block">
-            {countryName(order.address.countryCode, locale)}
-          </span>
-          <span className="block text-muted-foreground" dir="ltr">
-            {order.address.phone}
-          </span>
-        </address>
-      </section>
-
-      <dl className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-        <div className="flex justify-between text-sm">
-          <dt>{t('subtotal')}</dt>
-          <dd>{money(order.subtotalMinor)}</dd>
-        </div>
-        <div className="flex justify-between text-sm">
-          <dt>{t('delivery')}</dt>
-          <dd>{money(order.deliveryMinor)}</dd>
-        </div>
-        <div className="flex justify-between border-t pt-2 text-lg font-semibold">
-          <dt>{t('total')}</dt>
-          <dd>{money(order.totalMinor)}</dd>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {t('vat', { amount: money(order.vatMinor) })}
-        </p>
-      </dl>
+      <OrderBody order={order} />
     </>
+  );
+}
+
+/** Whole minutes until an unpaid order is cancelled (at least 1 while it is still open). */
+function minutesLeft(expiresAt: string | null): number {
+  if (!expiresAt) return 1;
+  return Math.max(
+    1,
+    Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 60_000),
   );
 }

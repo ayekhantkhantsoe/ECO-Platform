@@ -11,6 +11,17 @@ import type { FulfillmentStatus, PaymentStatus } from './status.js';
  */
 export const DELIVERY_FEE_MINOR = 1500;
 
+/**
+ * An order nobody pays within this time is cancelled and its stock goes back on sale.
+ * Customers see the deadline as `OrderView.expiresAt`.
+ */
+export const UNPAID_ORDER_TTL_MINUTES = 30;
+
+/** When an unpaid order placed at `createdAt` stops holding its stock. */
+export function unpaidOrderExpiry(createdAt: Date): Date {
+  return new Date(createdAt.getTime() + UNPAID_ORDER_TTL_MINUTES * 60_000);
+}
+
 export const checkoutInputSchema = z.object({
   addressId: z.uuid(),
   /** A new random value per "Place order" attempt; repeating it never creates a second order. */
@@ -91,6 +102,8 @@ export type OrderView = {
   address: AddressLike;
   shopOrders: ShopOrderView[];
   createdAt: string;
+  /** While waiting for payment: when the order is cancelled and its stock released. */
+  expiresAt: string | null;
 };
 
 export type OrderRow = {
@@ -125,4 +138,38 @@ export const NEXT_FULFILLMENT: Partial<
   UNFULFILLED: 'PACKING',
   PACKING: 'SHIPPED',
   SHIPPED: 'DELIVERED',
+};
+
+// ── Staff (admin) view of orders ────────────────────────────────────────
+
+export const ADMIN_ORDERS_PAGE_SIZE = 25;
+
+export type AdminOrderRow = {
+  id: string;
+  number: string;
+  createdAt: string;
+  currency: Currency;
+  paymentStatus: PaymentStatus;
+  totalMinor: number;
+  customer: { email: string | null; fullName: string | null };
+  shopCount: number;
+  fulfillment: FulfillmentStatus[];
+};
+
+export type AdminOrderList = {
+  items: AdminOrderRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+};
+
+/** Staff read the same receipt the customer sees, plus who bought. */
+export type AdminOrderView = OrderView & {
+  customer: {
+    id: string;
+    email: string | null;
+    fullName: string | null;
+    phone: string | null;
+  };
 };

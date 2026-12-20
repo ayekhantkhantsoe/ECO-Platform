@@ -147,7 +147,7 @@ Two separate tracks, never one badge: `Order.paymentStatus` (REQUIRES_PAYMENT â†
 
 **Payment is a stand-in for now.** `POST /orders/:id/test-pay` marks an order paid; it is on outside production and controlled by `ALLOW_TEST_PAYMENTS`. Stripe replaces it: the payment form creates a PaymentIntent through the `PaymentProvider` adapter and only a verified webhook may set `SUCCEEDED`.
 
-Not built yet: Stripe payment and webhook, expiry of unpaid orders (stock stays held until the customer cancels), commission snapshot (M2), payouts (M5), returns and refunds (M8), order emails, per-shop delivery settings, seller cancel.
+Not built yet: Stripe payment and webhook, commission snapshot (M2), payouts (M5), returns and refunds (M8), per-shop delivery settings, seller cancel.
 
 ## Home page and navigation
 
@@ -156,3 +156,11 @@ The home page (`/`, spec S1) is built on the existing catalog API, with no endpo
 Not built from S1: the Buy Together feature, Shop My Budget, Find It for Me, the gift strip, "Make a bundle" and the header search suggestions. Product photos stand in for the editorial hero photograph.
 
 Two shared UI pieces came with it. `NavLink` (`components/layout/nav-link.tsx`) marks the current page with `aria-current="page"` and an active style; the desktop header uses it (Shop also covers category, product, shop and search pages) and so do the staff sidebar and phone strip. The current path is runtime data, so it streams in behind `Suspense` and the prerendered link has no marker, the same pattern as the mobile bottom nav. `Select` (`components/ui/select.tsx`) wraps a native `<select>` with our own arrow at the end edge (right in English, left in Arabic); the language switcher and the catalog sort use it. Use it for any new dropdown instead of a bare `<select>`.
+
+## Unpaid orders, order emails and staff orders
+
+**Unpaid orders expire.** An order that is not paid within 30 minutes (`UNPAID_ORDER_TTL_MINUTES`) is cancelled and its stock goes back on sale. `OrdersExpiryJob` runs `OrdersService.expireUnpaid()` once a minute (a plain timer, off under test, so no scheduler package). Each order is claimed with a conditional update (`REQUIRES_PAYMENT` and old enough), so it is safe on several API instances and cannot race with a payment or the customer's own cancel: whichever update lands first wins and stock is returned exactly once. Paying an order that is already too old answers `409 EXPIRED` (and cancels it). `OrderView.expiresAt` carries the deadline; the pay page and the order page show the minutes left. A future Stripe webhook must apply the same rule: only an order still `REQUIRES_PAYMENT` can become paid.
+
+**Order emails.** `EmailService` (global `NotificationsModule`) is the only place that knows the provider: Resend over HTTP when `RESEND_API_KEY` is set, otherwise nothing is sent (printed to the log outside production). `OrderEmails` sends plain-text mail in the reader's `User.locale` (English or Arabic): a receipt to the customer and a "pack this" notice to each shop owner when an order is paid, and a note to the customer when a shop marks its part shipped or delivered. Email is a courtesy and never throws, so a mail problem cannot undo a payment; failures are logged without addresses. Customers who signed in by phone have no email and get none. Text lives in `order-email-templates.ts`.
+
+**Staff orders.** `GET /admin/orders` (search by order number, customer email or name; payment filter; 25 per page) and `GET /admin/orders/:id` for STAFF/ADMIN, shown at `/admin/orders` and `/admin/orders/<id>`. Read only: cancelling and refunding a paid order belong to returns and refunds (M8). The customer's receipt and the staff view share `OrderBody`.

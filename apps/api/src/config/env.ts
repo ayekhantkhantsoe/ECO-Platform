@@ -22,6 +22,13 @@ export const envSchema = z.object({
    * production. Replaced by Stripe (webhook-confirmed payments) later.
    */
   ALLOW_TEST_PAYMENTS: z.enum(['true', 'false']).optional(),
+  /**
+   * Order emails go out through Resend when this key is set. Empty = emails are not sent
+   * (outside production they are printed to the API log instead).
+   */
+  RESEND_API_KEY: z.string().default(''),
+  /** Sender shown on order emails. Resend only lets its sample sender mail your own address until you verify a domain. */
+  EMAIL_FROM: z.string().default('ECO <onboarding@resend.dev>'),
   STRIPE_SECRET_KEY: z.string().default(''),
   STRIPE_WEBHOOK_SECRET: z.string().default(''),
 });

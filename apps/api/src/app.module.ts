@@ -12,6 +12,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CheckoutModule } from './modules/checkout/checkout.module.js';
 import { ConversationsModule } from './modules/conversations/conversations.module.js';
 import { GiftsModule } from './modules/gifts/gifts.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { ReturnsModule } from './modules/returns/returns.module.js';
@@ -23,6 +24,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validationSchema: envSchema }),
     PrismaModule,
+    NotificationsModule,
     // Feature modules — one owner each (see docs/ARCHITECTURE.md).
     UsersModule,
     CatalogModule,

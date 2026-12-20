@@ -85,7 +85,9 @@ async function Pay({ params }: { params: Promise<{ orderId: string }> }) {
           {t('cancel')}
         </Button>
       </form>
-      <p className="text-sm text-muted-foreground">{t('holdNote')}</p>
+      <p className="text-sm text-muted-foreground">
+        {t('holdNote', { minutes: minutesLeft(order.expiresAt) })}
+      </p>
       <Link
         href={`/account/orders/${order.id}`}
         className="text-sm underline underline-offset-4"
@@ -93,5 +95,14 @@ async function Pay({ params }: { params: Promise<{ orderId: string }> }) {
         {t('later')}
       </Link>
     </div>
+  );
+}
+
+/** Whole minutes until the order is cancelled (at least 1 while it is still open). */
+function minutesLeft(expiresAt: string | null): number {
+  if (!expiresAt) return 1;
+  return Math.max(
+    1,
+    Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 60_000),
   );
 }

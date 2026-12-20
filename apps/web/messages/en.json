@@ -394,7 +394,8 @@
       "groupBuys": "Group buys",
       "gifts": "Gifts",
       "boards": "Saved boards",
-      "sell": "Sell on ECO"
+      "sell": "Sell on ECO",
+      "shop": "My shop"
     },
     "profile": {
       "title": "Profile & sign-in",
@@ -696,6 +697,26 @@
       "reason": "Reason",
       "reasonPlaceholder": "Reason the seller will see (required)",
       "suspend": "Suspend shop"
+    },
+    "orders": {
+      "title": "Orders",
+      "search": "Search orders",
+      "searchPlaceholder": "Order number, customer email or name",
+      "paymentFilter": "Payment status",
+      "allPayments": "All payments",
+      "apply": "Search",
+      "count": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
+      "empty": "No orders match.",
+      "shops": "{count, plural, one {# shop} other {# shops}}",
+      "noEmail": "No email (phone sign-in)",
+      "noName": "No name given",
+      "customer": "Customer",
+      "paidOn": "Paid {date}",
+      "back": "Back to orders",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page}"
     }
   },
   "checkout": {
@@ -739,7 +760,7 @@
       "testNote": "Test payment: no card is charged. Real card payments (Stripe) come later.",
       "pay": "Pay {total} (test)",
       "cancel": "Cancel this order",
-      "holdNote": "Your items are held for you while the order waits for payment. Cancelling puts them back on sale.",
+      "holdNote": "Your items are held for you while the order waits for payment. If it isn't paid within {minutes, plural, one {# minute} other {# minutes}}, it is cancelled and the items go back on sale. Cancelling now puts them back sooner.",
       "later": "Pay later from your orders"
     }
   },
@@ -775,7 +796,9 @@
     "subtotal": "Items",
     "delivery": "Delivery",
     "total": "Total",
-    "vat": "Includes VAT of {amount}"
+    "vat": "Includes VAT of {amount}",
+    "payWithin": "Pay within {minutes, plural, one {# minute} other {# minutes}} or the order is cancelled.",
+    "cancelledNote": "This order was cancelled and its items went back on sale. Unpaid orders are cancelled automatically after {minutes} minutes."
   },
   "home": {
     "hero": {

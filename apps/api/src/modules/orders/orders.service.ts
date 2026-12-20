@@ -1,5 +1,7 @@
 import {
   NEXT_FULFILLMENT,
+  UNPAID_ORDER_TTL_MINUTES,
+  unpaidOrderExpiry,
   type AddressLike,
   type FulfillmentStatus,
   type OrderItemView,
@@ -19,8 +21,9 @@ import type { Env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { asLocalized, asOptions } from '../catalog/catalog.service.js';
+import { OrderEmails } from './order-emails.js';
 
-const ITEM_SELECT = {
+export const ITEM_SELECT = {
   id: true,
   productSlug: true,
   name: true,
@@ -33,12 +36,30 @@ const ITEM_SELECT = {
 
 type ItemRow = Prisma.OrderItemGetPayload<{ select: typeof ITEM_SELECT }>;
 
+export const ORDER_INCLUDE = {
+  shopOrders: {
+    orderBy: { createdAt: 'asc' },
+    include: {
+      shop: { select: { id: true, slug: true, name: true } },
+      items: { select: ITEM_SELECT },
+    },
+  },
+} as const satisfies Prisma.OrderInclude;
+
+type OrderWithShops = Prisma.OrderGetPayload<{
+  include: typeof ORDER_INCLUDE;
+}>;
+
+/** How many stale unpaid orders one sweep cancels. The next sweep takes the rest. */
+const EXPIRE_BATCH = 100;
+
 /** Customer orders (spec S5 confirmation, U-area order list) and the seller's side of them (M3). */
 @Injectable()
 export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<Env, true>,
+    private readonly emails: OrderEmails,
   ) {}
 
   async list(userId: string): Promise<OrderRow[]> {
@@ -73,44 +94,16 @@ export class OrdersService {
   async get(userId: string, id: string): Promise<OrderView> {
     const order = await this.prisma.order.findFirst({
       where: { id, userId },
-      include: {
-        shopOrders: {
-          orderBy: { createdAt: 'asc' },
-          include: {
-            shop: { select: { id: true, slug: true, name: true } },
-            items: { select: ITEM_SELECT },
-          },
-        },
-      },
+      include: ORDER_INCLUDE,
     });
     if (!order) throw new NotFoundException();
-    return {
-      id: order.id,
-      number: order.number,
-      currency: order.currency,
-      paymentStatus: order.paymentStatus,
-      paidAt: order.paidAt?.toISOString() ?? null,
-      subtotalMinor: order.subtotalMinor,
-      deliveryMinor: order.deliveryMinor,
-      totalMinor: order.totalMinor,
-      vatMinor: order.vatMinor,
-      address: order.address as AddressLike,
-      createdAt: order.createdAt.toISOString(),
-      shopOrders: order.shopOrders.map((s) => ({
-        id: s.id,
-        shop: s.shop,
-        fulfillmentStatus: s.fulfillmentStatus,
-        subtotalMinor: s.subtotalMinor,
-        deliveryMinor: s.deliveryMinor,
-        totalMinor: s.totalMinor,
-        items: s.items.map(itemView),
-      })),
-    };
+    return orderView(order);
   }
 
   /**
    * Development stand-in for the card step: marks the order paid. Switched off in production
    * (ALLOW_TEST_PAYMENTS) and replaced by Stripe, where only a verified webhook may do this.
+   * An order that waited longer than the unpaid limit is cancelled instead (409 EXPIRED).
    */
   async testPay(userId: string, id: string): Promise<void> {
     const enabled =
@@ -121,37 +114,97 @@ export class OrdersService {
     if (enabled !== 'true') throw new ForbiddenException({ code: 'DISABLED' });
 
     const { count } = await this.prisma.order.updateMany({
-      where: { id, userId, paymentStatus: 'REQUIRES_PAYMENT' },
+      where: {
+        id,
+        userId,
+        paymentStatus: 'REQUIRES_PAYMENT',
+        createdAt: { gte: unpaidCutoff(new Date()) },
+      },
       data: { paymentStatus: 'SUCCEEDED', paidAt: new Date() },
     });
-    if (count === 0) await this.explain(userId, id);
+    if (count === 0) {
+      const order = await this.prisma.order.findFirst({
+        where: { id, userId },
+        select: { paymentStatus: true },
+      });
+      if (!order) throw new NotFoundException();
+      if (order.paymentStatus === 'REQUIRES_PAYMENT') {
+        // Still unpaid, so it can only be too old: cancel it now and give the stock back.
+        await this.expireUnpaid();
+        throw new ConflictException({ code: 'EXPIRED' });
+      }
+      throw new ConflictException({
+        code: 'INVALID_STATE',
+        paymentStatus: order.paymentStatus,
+      });
+    }
+    void this.emails.orderPaid(id);
   }
 
   /** Cancels an order that has not been paid and gives its stock back. */
   async cancelUnpaid(userId: string, id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.order.updateMany({
-        where: { id, userId, paymentStatus: 'REQUIRES_PAYMENT' },
-        data: { paymentStatus: 'CANCELED' },
-      });
-      if (count === 0) return this.explain(userId, id, tx);
-
-      const items = await tx.orderItem.findMany({
-        where: { shopOrder: { orderId: id }, variantId: { not: null } },
-        select: { variantId: true, quantity: true },
-      });
-      for (const item of items) {
-        // A variant the seller deleted meanwhile simply has nothing to restock.
-        await tx.productVariant.updateMany({
-          where: { id: item.variantId! },
-          data: { stock: { increment: item.quantity } },
-        });
+      if (!(await this.release(tx, id, { userId }))) {
+        return this.explain(userId, id, tx);
       }
-      await tx.shopOrder.updateMany({
-        where: { orderId: id },
-        data: { fulfillmentStatus: 'CANCELED' },
-      });
     });
+  }
+
+  /**
+   * Cancels every order that waited for payment longer than the limit and puts its stock
+   * back on sale. Safe to run from several API instances at once: each order is claimed
+   * with a conditional update, so its stock is returned exactly once.
+   * Returns how many orders it cancelled.
+   */
+  async expireUnpaid(now: Date = new Date()): Promise<number> {
+    const cutoff = unpaidCutoff(now);
+    const stale = await this.prisma.order.findMany({
+      where: { paymentStatus: 'REQUIRES_PAYMENT', createdAt: { lt: cutoff } },
+      orderBy: { createdAt: 'asc' },
+      take: EXPIRE_BATCH,
+      select: { id: true },
+    });
+    let cancelled = 0;
+    for (const { id } of stale) {
+      const done = await this.prisma.$transaction((tx) =>
+        this.release(tx, id, { createdAt: { lt: cutoff } }),
+      );
+      if (done) cancelled += 1;
+    }
+    return cancelled;
+  }
+
+  /**
+   * Claims an unpaid order (still REQUIRES_PAYMENT, plus `extra`), cancels it and returns its
+   * items to stock. False when the order is not in that state, so nothing was touched.
+   */
+  private async release(
+    tx: Prisma.TransactionClient,
+    id: string,
+    extra: Prisma.OrderWhereInput,
+  ): Promise<boolean> {
+    const { count } = await tx.order.updateMany({
+      where: { id, paymentStatus: 'REQUIRES_PAYMENT', ...extra },
+      data: { paymentStatus: 'CANCELED' },
+    });
+    if (count === 0) return false;
+
+    const items = await tx.orderItem.findMany({
+      where: { shopOrder: { orderId: id }, variantId: { not: null } },
+      select: { variantId: true, quantity: true },
+    });
+    for (const item of items) {
+      // A variant the seller deleted meanwhile simply has nothing to restock.
+      await tx.productVariant.updateMany({
+        where: { id: item.variantId! },
+        data: { stock: { increment: item.quantity } },
+      });
+    }
+    await tx.shopOrder.updateMany({
+      where: { orderId: id },
+      data: { fulfillmentStatus: 'CANCELED' },
+    });
+    return true;
   }
 
   // ── Seller side ───────────────────────────────────────────────────
@@ -204,6 +257,7 @@ export class OrdersService {
       data: { fulfillmentStatus: next },
     });
     if (count === 0) throw new ConflictException({ code: 'INVALID_STATE' });
+    void this.emails.shopOrderMoved(shopOrderId, next);
   }
 
   private async shopOf(userId: string) {
@@ -231,6 +285,41 @@ export class OrdersService {
       paymentStatus: order.paymentStatus,
     });
   }
+}
+
+/** Orders placed before this moment are too old to be paid. */
+export function unpaidCutoff(now: Date): Date {
+  return new Date(now.getTime() - UNPAID_ORDER_TTL_MINUTES * 60_000);
+}
+
+/** The receipt as the customer (or staff) sees it. */
+export function orderView(order: OrderWithShops): OrderView {
+  return {
+    id: order.id,
+    number: order.number,
+    currency: order.currency,
+    paymentStatus: order.paymentStatus,
+    paidAt: order.paidAt?.toISOString() ?? null,
+    subtotalMinor: order.subtotalMinor,
+    deliveryMinor: order.deliveryMinor,
+    totalMinor: order.totalMinor,
+    vatMinor: order.vatMinor,
+    address: order.address as AddressLike,
+    createdAt: order.createdAt.toISOString(),
+    expiresAt:
+      order.paymentStatus === 'REQUIRES_PAYMENT'
+        ? unpaidOrderExpiry(order.createdAt).toISOString()
+        : null,
+    shopOrders: order.shopOrders.map((s) => ({
+      id: s.id,
+      shop: s.shop,
+      fulfillmentStatus: s.fulfillmentStatus,
+      subtotalMinor: s.subtotalMinor,
+      deliveryMinor: s.deliveryMinor,
+      totalMinor: s.totalMinor,
+      items: s.items.map(itemView),
+    })),
+  };
 }
 
 function itemView(i: ItemRow): OrderItemView {
