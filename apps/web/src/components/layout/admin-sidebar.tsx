@@ -9,6 +9,7 @@ const GROUPS = [
     links: [
       { href: '/admin/catalog', page: 'adminCatalog' },
       { href: '/admin/sellers', page: 'adminSellers' },
+      { href: '/admin/shops', page: 'adminShops' },
       { href: '/admin/orders', page: 'adminOrders' },
       { href: '/admin/campaigns', page: 'adminCampaigns' },
       { href: '/admin/gifts', page: 'adminGifts' },

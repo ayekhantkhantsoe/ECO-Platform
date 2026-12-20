@@ -50,6 +50,7 @@ export class SellerProductsService {
         stockTotal: p.variants.reduce((sum, v) => sum + v.stock, 0),
         imageCount: images.length,
         cover: typeof cover?.url === 'string' ? cover.url : null,
+        hiddenReason: p.hiddenAt ? (p.hiddenReason ?? '') : null,
       };
     });
   }
@@ -149,11 +150,15 @@ export class SellerProductsService {
   private async shopOf(user: AuthUser) {
     const shop = await this.prisma.shop.findUnique({
       where: { ownerId: user.id },
-      select: { id: true, slug: true, status: true },
+      select: { id: true, slug: true, status: true, suspendedReason: true },
     });
     if (!shop) throw new ForbiddenException({ code: 'NO_SHOP' });
     if (shop.status !== 'ACTIVE') {
-      throw new ForbiddenException({ code: 'SHOP_NOT_ACTIVE' });
+      throw new ForbiddenException({
+        code: 'SHOP_NOT_ACTIVE',
+        status: shop.status,
+        reason: shop.suspendedReason,
+      });
     }
     return shop;
   }
@@ -246,6 +251,7 @@ export class SellerProductsService {
       categoryId: p.categoryId,
       brand: p.brand,
       status: p.status,
+      hiddenReason: p.hiddenAt ? (p.hiddenReason ?? '') : null,
       variants: p.variants.map((v) => ({
         id: v.id,
         sku: v.sku,

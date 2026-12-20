@@ -38,6 +38,7 @@ const VOCABULARY_TTL_MS = 5 * 60_000;
  */
 export const VISIBLE_PRODUCT = {
   status: 'ACTIVE',
+  hiddenAt: null,
   shop: { status: 'ACTIVE' },
 } as const satisfies Prisma.ProductWhereInput;
 

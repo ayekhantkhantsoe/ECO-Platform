@@ -74,7 +74,8 @@
     "adminSellers": "طلبات البائعين",
     "myShop": "متجري",
     "newProduct": "منتج جديد",
-    "editProduct": "تعديل المنتج"
+    "editProduct": "تعديل المنتج",
+    "adminShops": "المتاجر"
   },
   "auth": {
     "common": {
@@ -572,7 +573,9 @@
         }
       },
       "photosSection": "الصور",
-      "photosAfterSave": "احفظ المنتج أولًا، ثم يمكنك إضافة الصور هنا."
+      "photosAfterSave": "احفظ المنتج أولًا، ثم يمكنك إضافة الصور هنا.",
+      "suspended": "تم تعليق متجرك، لذلك لا يستطيع العملاء رؤيته. السبب: {reason}. تواصل مع الدعم للاعتراض.",
+      "hiddenByStaff": "أخفاه فريق ECO، لذلك لا يستطيع العملاء رؤيته. السبب: {reason}"
     }
   },
   "address": {
@@ -642,6 +645,43 @@
         "INDIVIDUAL": "فرد",
         "COMPANY": "شركة"
       }
+    },
+    "catalog": {
+      "title": "المنتجات",
+      "search": "ابحث بالمتجر أو العلامة أو الاسم",
+      "onlyHidden": "المخفية فقط",
+      "apply": "بحث",
+      "empty": "لا توجد منتجات.",
+      "view": "عرض في المتجر",
+      "statuses": {
+        "DRAFT": "مسودة",
+        "ACTIVE": "منشور",
+        "ARCHIVED": "مؤرشف"
+      },
+      "shopNotActive": "المتجر غير نشط",
+      "hiddenBecause": "مخفي عن العملاء. السبب: {reason}",
+      "restore": "إظهار مجددًا",
+      "reason": "السبب",
+      "reasonPlaceholder": "السبب الذي سيراه البائع (مطلوب)",
+      "hide": "إخفاء عن العملاء"
+    },
+    "shops": {
+      "title": "المتاجر",
+      "empty": "لا توجد متاجر بعد.",
+      "view": "عرض المتجر",
+      "noOwner": "تديره ECO",
+      "productCount": "{count, plural, one {منتج واحد} other {# منتجات}}",
+      "statuses": {
+        "PENDING": "بانتظار الموافقة",
+        "ACTIVE": "نشط",
+        "SUSPENDED": "معلّق",
+        "CLOSED": "مغلق"
+      },
+      "suspendedBecause": "معلّق. السبب: {reason}",
+      "reactivate": "إعادة التفعيل",
+      "reason": "السبب",
+      "reasonPlaceholder": "السبب الذي سيراه البائع (مطلوب)",
+      "suspend": "تعليق المتجر"
     }
   }
 }

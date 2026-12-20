@@ -58,15 +58,21 @@ const VARIANT_SELECT = {
 /** Status of a product and of its shop (D01a). */
 const SELLABLE_SELECT = {
   status: true,
+  hiddenAt: true,
   shop: { select: { status: true, ownerId: true } },
 } as const;
 
-/** A product can be bought only while both it and its shop are ACTIVE. */
+/** A product can be bought only while both it and its shop are ACTIVE and staff have not hidden it. */
 function sellable(product: {
   status: string;
+  hiddenAt?: Date | null;
   shop: { status: string };
 }): boolean {
-  return product.status === 'ACTIVE' && product.shop.status === 'ACTIVE';
+  return (
+    product.status === 'ACTIVE' &&
+    product.hiddenAt == null &&
+    product.shop.status === 'ACTIVE'
+  );
 }
 
 /**

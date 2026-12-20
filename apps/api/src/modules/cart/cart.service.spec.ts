@@ -208,6 +208,22 @@ describe('CartService.add', () => {
     );
   });
 
+  it('refuses a product staff have hidden', async () => {
+    const { service, productVariant } = setup();
+    productVariant.findUnique.mockResolvedValue({
+      stock: 5,
+      priceMinor: 100,
+      product: {
+        status: 'ACTIVE',
+        hiddenAt: new Date(),
+        shop: { status: 'ACTIVE' },
+      },
+    });
+    await expect(service.add(USER, V1, 1)).rejects.toMatchObject({
+      response: { code: 'VARIANT_UNAVAILABLE' },
+    });
+  });
+
   it('refuses a seller buying from their own shop', async () => {
     const { service, productVariant, cartItem } = setup();
     const row = variantRow(V1);

@@ -73,11 +73,16 @@ async function Edit({
 
   return (
     <>
+      {product.hiddenReason !== null ? (
+        <FormMessage tone="error">
+          {t('hiddenByStaff', { reason: product.hiddenReason })}
+        </FormMessage>
+      ) : null}
       {created ? (
         <FormMessage tone="success">{t('created')}</FormMessage>
       ) : null}
       <div className="flex flex-wrap gap-3">
-        {product.status === 'ACTIVE' ? (
+        {product.status === 'ACTIVE' && product.hiddenReason === null ? (
           <Button asChild variant="ghost" size="compact">
             <Link href={`/product/${product.slug}`}>{t('view')}</Link>
           </Button>

@@ -49,8 +49,21 @@ async function Products() {
   try {
     products = await getMyProducts();
   } catch (error) {
-    // No approved shop yet: point to the application.
     if (error instanceof ApiError && error.status === 403) {
+      const body = error.body as {
+        code?: string;
+        status?: string;
+        reason?: string;
+      } | null;
+      // The shop exists but staff suspended it: say why.
+      if (body?.code === 'SHOP_NOT_ACTIVE' && body.status === 'SUSPENDED') {
+        return (
+          <FormMessage tone="error">
+            {t('suspended', { reason: body.reason ?? '' })}
+          </FormMessage>
+        );
+      }
+      // No approved shop yet: point to the application.
       return (
         <FormMessage tone="info">
           {t('noShop')}{' '}
@@ -95,6 +108,11 @@ async function Products() {
                 · {t('stockCount', { count: p.stockTotal })} ·{' '}
                 {t('photoCount', { count: p.imageCount })}
               </p>
+              {p.hiddenReason !== null ? (
+                <p className="mt-1 text-sm text-destructive">
+                  {t('hiddenByStaff', { reason: p.hiddenReason })}
+                </p>
+              ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline" size="compact">
@@ -105,7 +123,7 @@ async function Products() {
                   {t('photos')}
                 </Link>
               </Button>
-              {p.status === 'ACTIVE' ? (
+              {p.status === 'ACTIVE' && p.hiddenReason === null ? (
                 <Button asChild variant="ghost" size="compact">
                   <Link href={`/product/${p.slug}`}>{t('view')}</Link>
                 </Button>

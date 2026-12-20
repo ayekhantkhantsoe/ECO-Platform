@@ -120,6 +120,8 @@ model Shop {
   /// Categories ECO approved this shop to sell in. Empty on ECO-run and demo shops (= no restriction).
   allowedCategoryIds String[]           @default([]) @db.Uuid
   businessType       BusinessType       @default(INDIVIDUAL)
+  /// Why staff suspended the shop; shown to the owner. NULL unless SUSPENDED.
+  suspendedReason    String?
   products           Product[]
   application        SellerApplication?
   createdAt          DateTime           @default(now()) @db.Timestamptz(3)
@@ -199,6 +201,9 @@ model Product {
   images         Json             @default("[]")
   /// Lowest variant price, kept in step by CatalogService.refreshPriceFrom(). Used to sort and filter lists.
   priceFromMinor Int              @default(0)
+  /// Set when staff hide the product from customers (M4). Independent of `status`, which the seller controls.
+  hiddenAt       DateTime?        @db.Timestamptz(3)
+  hiddenReason   String?
   variants       ProductVariant[]
   createdAt      DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime         @updatedAt @db.Timestamptz(3)

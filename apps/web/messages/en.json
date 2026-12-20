@@ -74,7 +74,8 @@
     "adminSellers": "Seller applications",
     "myShop": "My shop",
     "newProduct": "New product",
-    "editProduct": "Edit product"
+    "editProduct": "Edit product",
+    "adminShops": "Shops"
   },
   "auth": {
     "common": {
@@ -572,7 +573,9 @@
         }
       },
       "photosSection": "Photos",
-      "photosAfterSave": "Save the product first. Then you can add photos here."
+      "photosAfterSave": "Save the product first. Then you can add photos here.",
+      "suspended": "Your shop is suspended, so customers can’t see it. Reason: {reason}. Contact support to appeal.",
+      "hiddenByStaff": "Hidden by ECO staff, so customers can’t see it. Reason: {reason}"
     }
   },
   "address": {
@@ -642,6 +645,43 @@
         "INDIVIDUAL": "Individual",
         "COMPANY": "Company"
       }
+    },
+    "catalog": {
+      "title": "Products",
+      "search": "Search by shop, brand or name",
+      "onlyHidden": "Only hidden",
+      "apply": "Search",
+      "empty": "No products found.",
+      "view": "View in store",
+      "statuses": {
+        "DRAFT": "Draft",
+        "ACTIVE": "Live",
+        "ARCHIVED": "Archived"
+      },
+      "shopNotActive": "shop not active",
+      "hiddenBecause": "Hidden from customers. Reason: {reason}",
+      "restore": "Show again",
+      "reason": "Reason",
+      "reasonPlaceholder": "Reason the seller will see (required)",
+      "hide": "Hide from customers"
+    },
+    "shops": {
+      "title": "Shops",
+      "empty": "No shops yet.",
+      "view": "View shop",
+      "noOwner": "run by ECO",
+      "productCount": "{count, plural, one {# product} other {# products}}",
+      "statuses": {
+        "PENDING": "Waiting for approval",
+        "ACTIVE": "Active",
+        "SUSPENDED": "Suspended",
+        "CLOSED": "Closed"
+      },
+      "suspendedBecause": "Suspended. Reason: {reason}",
+      "reactivate": "Reactivate",
+      "reason": "Reason",
+      "reasonPlaceholder": "Reason the seller will see (required)",
+      "suspend": "Suspend shop"
     }
   }
 }

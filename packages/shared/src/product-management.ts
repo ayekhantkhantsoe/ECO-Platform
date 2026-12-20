@@ -64,6 +64,8 @@ export type SellerProductRow = {
   stockTotal: number;
   imageCount: number;
   cover: string | null;
+  /** Why staff hid the product, or null when it is not hidden. */
+  hiddenReason: string | null;
 };
 
 /** Everything the product form edits. */
@@ -75,6 +77,7 @@ export type SellerProductDetail = {
   categoryId: string | null;
   brand: string | null;
   status: SellerProductStatus;
+  hiddenReason: string | null;
   variants: {
     id: string;
     sku: string;
