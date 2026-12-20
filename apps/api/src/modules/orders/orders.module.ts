@@ -2,7 +2,10 @@ import { Module } from '@nestjs/common';
 
 import { AdminOrdersController } from './admin-orders.controller.js';
 import { AdminOrdersService } from './admin-orders.service.js';
+import { PaymentsModule } from '../payments/payments.module.js';
 import { OrderEmails } from './order-emails.js';
+import { OrderPayments } from './order-payments.js';
+import { PaymentsWebhookController } from './payments-webhook.controller.js';
 import { OrdersExpiryJob } from './orders-expiry.job.js';
 import {
   OrdersController,
@@ -15,11 +18,19 @@ import { OrdersService } from './orders.service.js';
  * Also: the sweep that cancels unpaid orders, order emails, and the staff view of orders.
  */
 @Module({
+  imports: [PaymentsModule],
   controllers: [
+    PaymentsWebhookController,
     OrdersController,
     SellerOrdersController,
     AdminOrdersController,
   ],
-  providers: [OrdersService, OrderEmails, OrdersExpiryJob, AdminOrdersService],
+  providers: [
+    OrdersService,
+    OrderEmails,
+    OrderPayments,
+    OrdersExpiryJob,
+    AdminOrdersService,
+  ],
 })
 export class OrdersModule {}

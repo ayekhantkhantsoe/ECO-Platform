@@ -757,11 +757,15 @@
     "pay": {
       "title": "Payment",
       "order": "Order {number}",
-      "testNote": "Test payment: no card is charged. Real card payments (Stripe) come later.",
+      "testNote": "Test payment: no card is charged. Only for development.",
       "pay": "Pay {total} (test)",
       "cancel": "Cancel this order",
       "holdNote": "Your items are held for you while the order waits for payment. If it isn't paid within {minutes, plural, one {# minute} other {# minutes}}, it is cancelled and the items go back on sale. Cancelling now puts them back sooner.",
-      "later": "Pay later from your orders"
+      "later": "Pay later from your orders",
+      "payCard": "Pay {total} by card",
+      "cardNote": "You pay on Stripe's secure page. ECO never sees your card number.",
+      "cardError": "We couldn't open the card payment page. Try again in a moment.",
+      "unavailable": "Payment isn't available right now. Try again later."
     }
   },
   "orders": {
@@ -798,7 +802,8 @@
     "total": "Total",
     "vat": "Includes VAT of {amount}",
     "payWithin": "Pay within {minutes, plural, one {# minute} other {# minutes}} or the order is cancelled.",
-    "cancelledNote": "This order was cancelled and its items went back on sale. Unpaid orders are cancelled automatically after {minutes} minutes."
+    "cancelledNote": "This order was cancelled and its items went back on sale. Unpaid orders are cancelled automatically after {minutes} minutes.",
+    "confirmingBanner": "We're confirming your payment with the bank. This page updates in a moment; refresh it if the status doesn't change."
   },
   "home": {
     "hero": {

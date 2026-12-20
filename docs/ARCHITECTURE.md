@@ -147,7 +147,7 @@ Two separate tracks, never one badge: `Order.paymentStatus` (REQUIRES_PAYMENT â†
 
 **Payment is a stand-in for now.** `POST /orders/:id/test-pay` marks an order paid; it is on outside production and controlled by `ALLOW_TEST_PAYMENTS`. Stripe replaces it: the payment form creates a PaymentIntent through the `PaymentProvider` adapter and only a verified webhook may set `SUCCEEDED`.
 
-Not built yet: Stripe payment and webhook, commission snapshot (M2), payouts (M5), returns and refunds (M8), per-shop delivery settings, seller cancel.
+Not built yet: commission snapshot (M2), payouts (M5), returns and refunds (M8), per-shop delivery settings, seller cancel.
 
 ## Home page and navigation
 
@@ -164,3 +164,7 @@ Two shared UI pieces came with it. `NavLink` (`components/layout/nav-link.tsx`) 
 **Order emails.** `EmailService` (global `NotificationsModule`) is the only place that knows the provider: Resend over HTTP when `RESEND_API_KEY` is set, otherwise nothing is sent (printed to the log outside production). `OrderEmails` sends plain-text mail in the reader's `User.locale` (English or Arabic): a receipt to the customer and a "pack this" notice to each shop owner when an order is paid, and a note to the customer when a shop marks its part shipped or delivered. Email is a courtesy and never throws, so a mail problem cannot undo a payment; failures are logged without addresses. Customers who signed in by phone have no email and get none. Text lives in `order-email-templates.ts`.
 
 **Staff orders.** `GET /admin/orders` (search by order number, customer email or name; payment filter; 25 per page) and `GET /admin/orders/:id` for STAFF/ADMIN, shown at `/admin/orders` and `/admin/orders/<id>`. Read only: cancelling and refunding a paid order belong to returns and refunds (M8). The customer's receipt and the staff view share `OrderBody`.
+
+## Card payment (Stripe Checkout)
+
+The customer pays on Stripe's hosted page, so ECO never touches card data and `apps/web` holds no Stripe key. `POST /orders/:id/checkout-session` (owner only, unpaid, not expired) asks the `PaymentProvider` for a page with return links in the customer's language and returns its address; the web action redirects there. **Only the webhook marks an order paid:** `POST /payments/webhooks/stripe` verifies the signature against the raw body (`STRIPE_WEBHOOK_SECRET`), and `OrderPayments.handle` flips the order with a conditional update (`REQUIRES_PAYMENT` â†’ `SUCCEEDED`), so receiving the same event twice does nothing. It refuses to mark an order paid when the amount differs. A payment that arrives after the order was cancelled (expired) is refunded automatically (idempotency key `late-<orderId>`). The page the customer returns to shows a "confirming" note until the webhook lands. `GET /payments/options` tells the pay page whether card payment (both Stripe keys set) and the labelled test payment are on. Locally: `stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed --forward-to localhost:4000/api/payments/webhooks/stripe`.

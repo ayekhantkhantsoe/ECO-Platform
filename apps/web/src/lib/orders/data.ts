@@ -26,3 +26,11 @@ export function getOrder(id: string): Promise<OrderView> {
 export function getSellerOrders(): Promise<SellerOrderView[]> {
   return apiAsUser<SellerOrderView[]>('/seller/orders');
 }
+
+/** Which ways to pay the API has switched on. */
+export function getPaymentOptions(): Promise<{
+  card: boolean;
+  testPayments: boolean;
+}> {
+  return apiAsUser('/payments/options');
+}

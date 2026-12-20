@@ -14,11 +14,35 @@ export interface PaymentProvider {
     customerEmail?: string;
   }): Promise<{ providerPaymentId: string; clientSecret: string }>;
 
+  /** A hosted payment page for one order. The customer pays there; a webhook confirms it. */
+  createCheckout(input: {
+    orderId: string;
+    orderNumber: string;
+    amount: Money;
+    customerEmail?: string;
+    successUrl: string;
+    cancelUrl: string;
+    idempotencyKey: string;
+  }): Promise<{ url: string }>;
+
+  /** Verifies the webhook signature and says what happened. Throws when it is not genuine. */
+  parseWebhook(rawBody: Buffer, signature: string): PaymentEvent;
+
   refund(input: {
     providerPaymentId: string;
     amount: Money;
     idempotencyKey: string;
   }): Promise<{ providerRefundId: string }>;
 }
+
+/** What a provider's webhook told us, reduced to what ECO cares about. */
+export type PaymentEvent =
+  | {
+      type: 'paid';
+      orderId: string;
+      providerPaymentId: string;
+      amount: Money;
+    }
+  | { type: 'ignored' };
 
 export const PAYMENT_PROVIDER = Symbol('PAYMENT_PROVIDER');

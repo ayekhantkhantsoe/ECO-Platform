@@ -9,19 +9,22 @@ import { Button } from '@/components/ui/button';
 import { Link, redirect } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api-client';
 import { formatPrice } from '@/lib/localized';
-import { cancelOrder, payTest } from '@/lib/orders/actions';
-import { getOrder } from '@/lib/orders/data';
+import { cancelOrder, payTest, payWithCard } from '@/lib/orders/actions';
+import { getOrder, getPaymentOptions } from '@/lib/orders/data';
+import { param } from '@/lib/auth/paths';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('pages');
   return { title: t('pay'), robots: { index: false } };
 }
 
-/** S5 — Payment. Today a clearly labelled test payment; Stripe's payment form replaces it later. */
+/** S5 — Payment: card through Stripe's hosted page, plus a labelled test payment while developing. */
 export default async function PayPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ orderId: string }>;
+  searchParams: Promise<{ error?: string | string[] }>;
 }) {
   const t = await getTranslations('checkout.pay');
   return (
@@ -34,17 +37,24 @@ export default async function PayPage({
           <div aria-hidden className="h-56 animate-pulse rounded-xl bg-muted" />
         }
       >
-        <Pay params={params} />
+        <Pay params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Pay({ params }: { params: Promise<{ orderId: string }> }) {
+async function Pay({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ orderId: string }>;
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
   await connection();
   const t = await getTranslations('checkout.pay');
   const locale = await getLocale();
   const { orderId } = await params;
+  const cardError = param((await searchParams).error) === 'card';
 
   let order;
   try {
@@ -61,6 +71,7 @@ async function Pay({ params }: { params: Promise<{ orderId: string }> }) {
     redirect({ href: `/account/orders/${order.id}`, locale });
   }
 
+  const options = await getPaymentOptions();
   const total = formatPrice(
     { amountMinor: order.totalMinor, currency: order.currency },
     locale,
@@ -72,12 +83,35 @@ async function Pay({ params }: { params: Promise<{ orderId: string }> }) {
         {t('order', { number: order.number })}
       </p>
       <p className="text-3xl font-semibold">{total}</p>
-      <FormMessage tone="info">{t('testNote')}</FormMessage>
-      <form action={payTest} className="flex flex-col gap-3">
-        <input type="hidden" name="id" value={order.id} />
-        <input type="hidden" name="locale" value={locale} />
-        <Button type="submit">{t('pay', { total })}</Button>
-      </form>
+      {cardError ? (
+        <FormMessage tone="error">{t('cardError')}</FormMessage>
+      ) : null}
+      {options.card ? (
+        <form action={payWithCard} className="flex flex-col gap-3">
+          <input type="hidden" name="id" value={order.id} />
+          <input type="hidden" name="locale" value={locale} />
+          <Button type="submit">{t('payCard', { total })}</Button>
+          <p className="text-sm text-muted-foreground">{t('cardNote')}</p>
+        </form>
+      ) : null}
+      {options.testPayments ? (
+        <>
+          <FormMessage tone="info">{t('testNote')}</FormMessage>
+          <form action={payTest} className="flex flex-col gap-3">
+            <input type="hidden" name="id" value={order.id} />
+            <input type="hidden" name="locale" value={locale} />
+            <Button
+              type="submit"
+              variant={options.card ? 'outline' : 'default'}
+            >
+              {t('pay', { total })}
+            </Button>
+          </form>
+        </>
+      ) : null}
+      {!options.card && !options.testPayments ? (
+        <FormMessage tone="error">{t('unavailable')}</FormMessage>
+      ) : null}
       <form action={cancelOrder}>
         <input type="hidden" name="id" value={order.id} />
         <input type="hidden" name="locale" value={locale} />

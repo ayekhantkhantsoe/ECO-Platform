@@ -72,6 +72,9 @@ async function Order({
       {justPaid && order.paymentStatus === 'SUCCEEDED' ? (
         <FormMessage tone="success">{t('paidBanner')}</FormMessage>
       ) : null}
+      {justPaid && order.paymentStatus === 'REQUIRES_PAYMENT' ? (
+        <FormMessage tone="info">{t('confirmingBanner')}</FormMessage>
+      ) : null}
 
       <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
         <p className="text-lg font-semibold">

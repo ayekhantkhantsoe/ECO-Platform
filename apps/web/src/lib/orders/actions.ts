@@ -2,6 +2,7 @@
 
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@eco/shared';
 import { refresh } from 'next/cache';
+import { redirect as redirectOut } from 'next/navigation';
 
 import { redirect } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api-client';
@@ -73,14 +74,43 @@ export async function placeOrder(
 export async function payTest(formData: FormData): Promise<void> {
   const id = text(formData, 'id');
   if (!id) return;
+  let paid = true;
   await apiAsUser(`/orders/${id}/test-pay`, {
     method: 'POST',
     body: '{}',
-  }).catch(ignoreWrongState);
+  }).catch((error: unknown) => {
+    paid = false;
+    ignoreWrongState(error);
+  });
   redirect({
-    href: `/account/orders/${id}?paid=1`,
+    href: paid ? `/account/orders/${id}?paid=1` : `/account/orders/${id}`,
     locale: formLocale(formData),
   });
+}
+
+/** Card payment: send the customer to Stripe's hosted page; a webhook marks the order paid. */
+export async function payWithCard(formData: FormData): Promise<void> {
+  const id = text(formData, 'id');
+  if (!id) return;
+  const locale = formLocale(formData);
+  let url: string | undefined;
+  let failed = false;
+  try {
+    ({ url } = await apiAsUser<{ url: string }>(
+      `/orders/${id}/checkout-session`,
+      { method: 'POST', body: JSON.stringify({ locale }) },
+    ));
+  } catch (error) {
+    if (['INVALID_STATE', 'EXPIRED'].includes(errorCode(error) ?? '')) {
+      redirect({ href: `/account/orders/${id}`, locale });
+    }
+    failed = true;
+  }
+  if (failed || !url) {
+    redirect({ href: `/checkout/pay/${id}?error=card`, locale });
+  } else {
+    redirectOut(url);
+  }
 }
 
 export async function cancelOrder(formData: FormData): Promise<void> {
