@@ -3,15 +3,12 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 
-import {
-  SellerApplyForm,
-  type CategoryOption,
-} from '@/components/account/seller-apply-form';
+import { SellerApplyForm } from '@/components/account/seller-apply-form';
 import { FormMessage } from '@/components/auth/fields';
-import { getCategories } from '@/lib/catalog-api';
-import { pick } from '@/lib/localized';
+import { Button } from '@/components/ui/button';
+import { Link } from '@/i18n/navigation';
+import { categoryOptions } from '@/lib/seller/categories';
 import { getMyApplication } from '@/lib/seller/data';
-import type { CategoryNode } from '@eco/shared';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('pages');
@@ -52,13 +49,20 @@ async function SellContent() {
   }
   if (application?.status === 'APPROVED') {
     return (
-      <FormMessage tone="success">
-        {t('approved', { shop: application.shop.name })}
-      </FormMessage>
+      <div className="flex flex-col gap-4">
+        <FormMessage tone="success">
+          {t('approved', { shop: application.shop.name })}
+        </FormMessage>
+        <div>
+          <Button asChild>
+            <Link href="/account/shop">{t('manageProducts')}</Link>
+          </Button>
+        </div>
+      </div>
     );
   }
 
-  const categories = flatten(await getCategories(), locale);
+  const categories = await categoryOptions(locale);
   return (
     <>
       <p className="max-w-prose text-muted-foreground">{t('intro')}</p>
@@ -70,19 +74,4 @@ async function SellContent() {
       <SellerApplyForm categories={categories} previous={application} />
     </>
   );
-}
-
-/** "Fashion › Trousers": every category is selectable, parents first. */
-function flatten(
-  nodes: CategoryNode[],
-  locale: string,
-  trail: string[] = [],
-): CategoryOption[] {
-  return nodes.flatMap((node) => {
-    const path = [...trail, pick(node.name, locale).value];
-    return [
-      { id: node.id, label: path.join(' › ') },
-      ...flatten(node.children, locale, path),
-    ];
-  });
 }

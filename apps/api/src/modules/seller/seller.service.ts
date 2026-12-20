@@ -16,6 +16,7 @@ import { randomBytes } from 'node:crypto';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { slugify } from '../../common/slug.js';
 import { asLocalized } from '../catalog/catalog.service.js';
 
 const WITH_SHOP = {
@@ -256,17 +257,6 @@ export class SellerService {
   }
 }
 
-export function slugify(name: string): string {
-  return name
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 50)
-    .replace(/-+$/g, '');
-}
-
 function toView(row: ApplicationRow): SellerApplicationView {
   return {
     id: row.id,
@@ -281,3 +271,5 @@ function toView(row: ApplicationRow): SellerApplicationView {
     createdAt: row.createdAt.toISOString(),
   };
 }
+
+export { slugify };

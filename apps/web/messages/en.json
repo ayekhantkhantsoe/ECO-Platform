@@ -71,7 +71,10 @@
     "adminAudit": "Audit log",
     "sellerShop": "Seller's shop",
     "sell": "Sell on ECO",
-    "adminSellers": "Seller applications"
+    "adminSellers": "Seller applications",
+    "myShop": "My shop",
+    "newProduct": "New product",
+    "editProduct": "Edit product"
   },
   "auth": {
     "common": {
@@ -497,6 +500,74 @@
       "businessTypes": {
         "INDIVIDUAL": "An individual",
         "COMPANY": "A company"
+      },
+      "manageProducts": "Manage my products"
+    },
+    "shop": {
+      "title": "My shop",
+      "newProduct": "New product",
+      "editProduct": "Edit product",
+      "noShop": "You need an approved shop before you can add products.",
+      "goApply": "Apply to sell",
+      "empty": "No products yet. Add your first one.",
+      "edit": "Edit",
+      "photos": "Photos",
+      "view": "View in store",
+      "backToList": "Back to my products",
+      "created": "Product saved. Add some photos so customers can see it.",
+      "fromPrice": "from {price}",
+      "stockCount": "{count, plural, one {# in stock} other {# in stock}}",
+      "photoCount": "{count, plural, =0 {no photos} one {# photo} other {# photos}}",
+      "statuses": {
+        "DRAFT": "Draft (hidden)",
+        "ACTIVE": "Live",
+        "ARCHIVED": "Archived (hidden)"
+      },
+      "form": {
+        "details": "Product details",
+        "nameEn": "Name (English)",
+        "nameAr": "Name (Arabic)",
+        "arHint": "Optional. Arabic readers see the English name if this is empty.",
+        "descriptionEn": "Description (English)",
+        "descriptionAr": "Description (Arabic)",
+        "category": "Category",
+        "chooseCategory": "Choose a category",
+        "brand": "Brand",
+        "brandHint": "Optional. Leave empty to show only your shop name.",
+        "status": "Visibility",
+        "statusHint": "Only Live products can be seen and bought. Draft and Archived products are hidden.",
+        "statuses": {
+          "DRAFT": "Draft (hidden)",
+          "ACTIVE": "Live",
+          "ARCHIVED": "Archived (hidden)"
+        },
+        "variants": "Options and prices",
+        "variantsHint": "Each option is something a customer can choose, like a size or colour. A product with no choices has one row.",
+        "variantN": "Option {n}",
+        "removeVariant": "Remove this option",
+        "addVariant": "Add another option",
+        "optionName": "Choice",
+        "optionNameExample": "e.g. Size",
+        "optionValue": "Value",
+        "optionValueExample": "e.g. M",
+        "price": "Price (AED, VAT included)",
+        "compareAt": "Old price (AED)",
+        "compareAtHint": "Only a genuine former price. Must be higher than the price.",
+        "stock": "In stock",
+        "sku": "SKU",
+        "skuHint": "Optional. We make one if empty.",
+        "save": "Save product",
+        "saving": "Saving…",
+        "saved": "Saved.",
+        "errors": {
+          "invalid": "Check the form: a name, a category, and a price and stock for every option. An old price must be higher than the price.",
+          "category": "That category is no longer available. Choose another.",
+          "sku": "One of the SKUs is already used. Use a different one, or leave it empty.",
+          "notActive": "Your shop isn’t approved yet.",
+          "failed": "Something went wrong. Try again.",
+          "signedOut": "Sign in again to continue.",
+          "notFound": "This product no longer exists."
+        }
       }
     }
   },
