@@ -57,3 +57,13 @@ export function optionText(options: Record<string, string>): string {
     .map((k) => options[k])
     .join(' · ');
 }
+
+/** 20 Dec 2026, with Western digits in Arabic too (decision log). */
+export function formatDate(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(
+    locale === 'ar' ? 'ar-AE-u-nu-latn' : 'en-AE',
+    {
+      dateStyle: 'medium',
+    },
+  ).format(new Date(iso));
+}

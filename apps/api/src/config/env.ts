@@ -17,6 +17,11 @@ export const envSchema = z.object({
    */
   SUPABASE_SECRET_KEY: z.string().default(''),
   SUPABASE_STORAGE_BUCKET: z.string().min(1).default(PRODUCT_IMAGE_BUCKET),
+  /**
+   * Lets the "Pay (test)" button mark an order paid without a card. Defaults to on outside
+   * production. Replaced by Stripe (webhook-confirmed payments) later.
+   */
+  ALLOW_TEST_PAYMENTS: z.enum(['true', 'false']).optional(),
   STRIPE_SECRET_KEY: z.string().default(''),
   STRIPE_WEBHOOK_SECRET: z.string().default(''),
 });

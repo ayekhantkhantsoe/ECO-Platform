@@ -25,9 +25,14 @@ export default async function MyShopPage() {
         <h1 className="text-[28px] leading-9 font-semibold lg:text-[32px]">
           {t('title')}
         </h1>
-        <Button asChild>
-          <Link href="/account/shop/products/new">{t('newProduct')}</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/account/shop/orders">{t('orders.title')}</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/account/shop/products/new">{t('newProduct')}</Link>
+          </Button>
+        </div>
       </div>
       <Suspense
         fallback={

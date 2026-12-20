@@ -85,8 +85,8 @@ async function AddressList({
                 </div>
                 <address className="leading-relaxed not-italic">
                   {a.recipient}
-                  {addressLines(a).map((line) => (
-                    <span key={line} className="block">
+                  {addressLines(a).map((line, index) => (
+                    <span key={`${index}-${line}`} className="block">
                       <bdi>{line}</bdi>
                     </span>
                   ))}
