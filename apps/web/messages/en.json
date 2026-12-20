@@ -287,7 +287,8 @@
       "VARIANT_UNAVAILABLE": "This option just sold out. Choose another one.",
       "NOT_ENOUGH_STOCK": "There aren't that many left. Lower the quantity.",
       "CART_FULL": "Your bag is full. Remove something first.",
-      "NETWORK": "We couldn't add this to your bag. Try again."
+      "NETWORK": "We couldn't add this to your bag. Try again.",
+      "OWN_PRODUCT": "You can’t buy from your own shop."
     },
     "stock": {
       "allSoldOut": "Sold out in every option.",
@@ -312,7 +313,8 @@
       "VARIANT_UNAVAILABLE": "That item is no longer available.",
       "NOT_ENOUGH_STOCK": "There aren't that many left.",
       "CART_FULL": "Your bag is full. Remove something first.",
-      "NETWORK": "Something went wrong. Try again."
+      "NETWORK": "Something went wrong. Try again.",
+      "OWN_PRODUCT": "You can’t buy from your own shop."
     },
     "guestNote": "You're shopping as a guest. Your bag is kept on this device.",
     "guestSignIn": "Sign in to keep it on all devices",
@@ -568,7 +570,9 @@
           "signedOut": "Sign in again to continue.",
           "notFound": "This product no longer exists."
         }
-      }
+      },
+      "photosSection": "Photos",
+      "photosAfterSave": "Save the product first. Then you can add photos here."
     }
   },
   "address": {

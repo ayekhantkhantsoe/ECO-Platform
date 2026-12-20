@@ -33,5 +33,14 @@ export default async function NewProductPage() {
 async function Form() {
   await connection();
   const categories = await categoryOptions(await getLocale());
-  return <ProductForm categories={categories} product={null} />;
+  const t = await getTranslations('account.shop');
+  return (
+    <>
+      <ProductForm categories={categories} product={null} />
+      <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">{t('photosSection')}</h2>
+        <p className="text-sm text-muted-foreground">{t('photosAfterSave')}</p>
+      </section>
+    </>
+  );
 }

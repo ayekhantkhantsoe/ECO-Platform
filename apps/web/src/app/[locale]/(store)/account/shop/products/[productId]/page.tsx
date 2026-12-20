@@ -1,14 +1,17 @@
+import type { ManagedImage } from '@eco/shared';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 
+import { ProductImageManager } from '@/components/account/product-image-manager';
 import { ProductForm } from '@/components/account/product-form';
 import { FormMessage } from '@/components/auth/fields';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api-client';
+import { apiAsUser } from '@/lib/api-server';
 import { categoryOptions } from '@/lib/seller/categories';
 import { getMyProduct } from '@/lib/seller/data';
 
@@ -63,6 +66,9 @@ async function Edit({
     }
     throw error;
   }
+  const images = await apiAsUser<ManagedImage[]>(
+    `/products/${productId}/images`,
+  );
   const categories = await categoryOptions(await getLocale());
 
   return (
@@ -71,11 +77,6 @@ async function Edit({
         <FormMessage tone="success">{t('created')}</FormMessage>
       ) : null}
       <div className="flex flex-wrap gap-3">
-        <Button asChild variant="outline" size="compact">
-          <Link href={`/account/shop/products/${product.id}/images`}>
-            {t('photos')}
-          </Link>
-        </Button>
         {product.status === 'ACTIVE' ? (
           <Button asChild variant="ghost" size="compact">
             <Link href={`/product/${product.slug}`}>{t('view')}</Link>
@@ -91,6 +92,10 @@ async function Edit({
         categories={categories}
         product={product}
       />
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">{t('photosSection')}</h2>
+        <ProductImageManager productId={product.id} initial={images} />
+      </section>
     </>
   );
 }

@@ -29,7 +29,11 @@ import {
 
 /** Error codes the bag UI knows how to explain (messages `bag.errors.*`). */
 export type BagError =
-  'VARIANT_UNAVAILABLE' | 'NOT_ENOUGH_STOCK' | 'CART_FULL' | 'NETWORK';
+  | 'VARIANT_UNAVAILABLE'
+  | 'NOT_ENOUGH_STOCK'
+  | 'CART_FULL'
+  | 'OWN_PRODUCT'
+  | 'NETWORK';
 
 type Result = { ok: true } | { ok: false; error: BagError };
 
@@ -270,7 +274,8 @@ function toBagError(error: unknown): BagError {
     if (
       code === 'VARIANT_UNAVAILABLE' ||
       code === 'NOT_ENOUGH_STOCK' ||
-      code === 'CART_FULL'
+      code === 'CART_FULL' ||
+      code === 'OWN_PRODUCT'
     ) {
       return code;
     }

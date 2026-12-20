@@ -208,6 +208,17 @@ describe('CartService.add', () => {
     );
   });
 
+  it('refuses a seller buying from their own shop', async () => {
+    const { service, productVariant, cartItem } = setup();
+    const row = variantRow(V1);
+    row.product.shop = { ...row.product.shop, ownerId: USER } as never;
+    productVariant.findUnique.mockResolvedValue(row);
+    await expect(service.add(USER, V1, 1)).rejects.toMatchObject({
+      response: { code: 'OWN_PRODUCT' },
+    });
+    expect(cartItem.upsert).not.toHaveBeenCalled();
+  });
+
   it('refuses a new line when the bag is full', async () => {
     const { service, productVariant, cartItem } = setup();
     productVariant.findUnique.mockResolvedValue({

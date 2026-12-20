@@ -58,7 +58,7 @@ const VARIANT_SELECT = {
 /** Status of a product and of its shop (D01a). */
 const SELLABLE_SELECT = {
   status: true,
-  shop: { select: { status: true } },
+  shop: { select: { status: true, ownerId: true } },
 } as const;
 
 /** A product can be bought only while both it and its shop are ACTIVE. */
@@ -94,7 +94,7 @@ export class CartService {
     variantId: string,
     quantity: number,
   ): Promise<CartView> {
-    const variant = await this.purchasable(variantId);
+    const variant = await this.purchasable(variantId, userId);
     const cartId = await this.cartId(userId);
     const existing = await this.prisma.cartItem.findUnique({
       where: { cartId_variantId: { cartId, variantId } },
@@ -187,7 +187,12 @@ export class CartService {
     await this.prisma.$transaction(async (tx) => {
       for (const line of guest) {
         const variant = variantById.get(line.variantId);
-        if (!variant || !sellable(variant.product) || variant.stock <= 0) {
+        if (
+          !variant ||
+          !sellable(variant.product) ||
+          variant.stock <= 0 ||
+          variant.product.shop.ownerId === userId
+        ) {
           report.lines.push({
             variantId: line.variantId,
             outcome: 'UNAVAILABLE',
@@ -280,7 +285,7 @@ export class CartService {
     return cart.id;
   }
 
-  private async purchasable(variantId: string) {
+  private async purchasable(variantId: string, userId: string) {
     const variant = await this.prisma.productVariant.findUnique({
       where: { id: variantId },
       select: {
@@ -291,6 +296,10 @@ export class CartService {
     });
     if (!variant || !sellable(variant.product) || variant.stock <= 0) {
       throw new ConflictException({ code: 'VARIANT_UNAVAILABLE' });
+    }
+    // A seller cannot buy from their own shop (fake orders, reviews, commission games).
+    if (variant.product.shop.ownerId === userId) {
+      throw new ConflictException({ code: 'OWN_PRODUCT' });
     }
     return variant;
   }
