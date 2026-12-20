@@ -2,7 +2,10 @@ import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import {
+  CategoryFallback,
   CategoryTiles,
+  HeroMosaic,
+  HeroMosaicFallback,
   NewArrivals,
   RailFallback,
 } from '@/components/home/home-sections';
@@ -16,23 +19,26 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col gap-12 py-6 lg:gap-16 lg:py-10">
-      <section className="flex flex-col gap-5 rounded-2xl bg-accent px-6 py-12 lg:px-12 lg:py-20">
-        <h1 className="max-w-2xl text-[32px] leading-10 font-semibold lg:text-[48px] lg:leading-[56px]">
-          {pages('home')}
-        </h1>
-        <p className="max-w-xl text-lg text-muted-foreground">
-          {t('hero.subtitle')}
-        </p>
-        <div>
+      <section className="grid gap-8 rounded-2xl bg-accent p-6 sm:p-10 lg:grid-cols-[5fr_7fr] lg:items-center lg:gap-12 lg:p-14">
+        <div className="flex flex-col items-start gap-5">
+          <h1 className="text-[32px] leading-10 font-semibold text-foreground lg:text-[48px] lg:leading-[56px]">
+            {pages('home')}
+          </h1>
+          <p className="max-w-md text-lg text-muted-foreground">
+            {t('hero.subtitle')}
+          </p>
           <Button asChild>
             <Link href={{ pathname: '/shop', query: { sort: 'newest' } }}>
               {t('hero.cta')}
             </Link>
           </Button>
         </div>
+        <Suspense fallback={<HeroMosaicFallback />}>
+          <HeroMosaic />
+        </Suspense>
       </section>
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<CategoryFallback />}>
         <CategoryTiles />
       </Suspense>
 

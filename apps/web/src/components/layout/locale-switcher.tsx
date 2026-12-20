@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
 import { useTransition } from 'react';
 
+import { Select } from '@/components/ui/select';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 
@@ -25,7 +26,7 @@ export function LocaleSwitcher() {
   return (
     <label className="inline-flex items-center gap-2 text-sm">
       <span className="sr-only">{t('language')}</span>
-      <select
+      <Select
         value={locale}
         disabled={isPending}
         onChange={(event) => {
@@ -35,14 +36,14 @@ export function LocaleSwitcher() {
             router.replace({ pathname, params }, { locale: next });
           });
         }}
-        className="h-10 rounded-md border border-input bg-card px-3"
+        className="h-10"
       >
         {routing.locales.map((value) => (
           <option key={value} value={value} lang={value}>
             {LABELS[value]}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

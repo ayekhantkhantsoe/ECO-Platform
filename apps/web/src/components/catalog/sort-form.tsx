@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import Form from 'next/form';
 import { useRef } from 'react';
 
+import { Select } from '@/components/ui/select';
+
 const SORTS = ['relevance', 'newest', 'price_asc', 'price_desc'] as const;
 
 /** Sort select that keeps every current filter (hidden fields) and applies on change. */
@@ -36,19 +38,18 @@ export function SortForm({
       <label htmlFor="sort" className="text-sm font-medium whitespace-nowrap">
         {t('label')}
       </label>
-      <select
+      <Select
         id="sort"
         name="sort"
         defaultValue={sort}
         onChange={() => form.current?.requestSubmit()}
-        className="h-11 rounded-md border border-input bg-card px-3"
       >
         {SORTS.map((value) => (
           <option key={value} value={value}>
             {t(value)}
           </option>
         ))}
-      </select>
+      </Select>
       <noscript>
         <button type="submit" className="h-11 rounded-md border px-3">
           {t('apply')}
