@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 
+import { NavLink } from '@/components/layout/nav-link';
 import { Link } from '@/i18n/navigation';
 
 const GROUPS = [
@@ -51,12 +52,14 @@ export function AdminSidebar() {
           <ul className="flex flex-col gap-1">
             {group.links.map((link) => (
               <li key={link.href}>
-                <Link
+                <NavLink
                   href={link.href}
+                  match={[link.href]}
                   className="block rounded-md px-3 py-2 text-sm font-semibold hover:bg-muted"
+                  activeClassName="bg-accent text-accent-foreground hover:bg-accent"
                 >
                   {t(`pages.${link.page}`)}
-                </Link>
+                </NavLink>
               </li>
             ))}
           </ul>
@@ -92,12 +95,14 @@ export function AdminMobileNav() {
         {GROUPS.map((group) =>
           group.links.map((link) => (
             <li key={link.href}>
-              <Link
+              <NavLink
                 href={link.href}
+                match={[link.href]}
                 className="block rounded-md px-3 py-2 text-sm hover:bg-muted"
+                activeClassName="bg-accent font-semibold text-accent-foreground hover:bg-accent"
               >
                 {t(`pages.${link.page}`)}
-              </Link>
+              </NavLink>
             </li>
           )),
         )}

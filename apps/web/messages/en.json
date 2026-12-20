@@ -75,7 +75,9 @@
     "myShop": "My shop",
     "newProduct": "New product",
     "editProduct": "Edit product",
-    "adminShops": "Shops"
+    "adminShops": "Shops",
+    "pay": "Payment",
+    "sellerOrders": "Shop orders"
   },
   "auth": {
     "common": {
@@ -575,7 +577,19 @@
       "photosSection": "Photos",
       "photosAfterSave": "Save the product first. Then you can add photos here.",
       "suspended": "Your shop is suspended, so customers can’t see it. Reason: {reason}. Contact support to appeal.",
-      "hiddenByStaff": "Hidden by ECO staff, so customers can’t see it. Reason: {reason}"
+      "hiddenByStaff": "Hidden by ECO staff, so customers can’t see it. Reason: {reason}",
+      "orders": {
+        "title": "Orders",
+        "empty": "No paid orders yet.",
+        "noShop": "You need an approved shop to see orders.",
+        "backToShop": "Back to my shop",
+        "shipTo": "Ship to",
+        "advance": {
+          "UNFULFILLED": "Start packing",
+          "PACKING": "Mark as shipped",
+          "SHIPPED": "Mark as delivered"
+        }
+      }
     }
   },
   "address": {
@@ -682,6 +696,101 @@
       "reason": "Reason",
       "reasonPlaceholder": "Reason the seller will see (required)",
       "suspend": "Suspend shop"
+    }
+  },
+  "checkout": {
+    "title": "Checkout",
+    "review": "Review your order",
+    "address": "Delivery address",
+    "addAddress": "Add an address",
+    "noAddress": "Add a delivery address to continue.",
+    "noDelivery": "We don’t deliver to this country yet.",
+    "emptyTitle": "Your bag is empty.",
+    "keepShopping": "Keep shopping",
+    "soldBy": "Sold by {shop}",
+    "shopLabel": "Items sold by {shop}",
+    "quantity": "Qty {count}",
+    "subtotal": "Items",
+    "delivery": "Delivery",
+    "total": "Total",
+    "vat": "Includes VAT of {amount}",
+    "issues": {
+      "UNAVAILABLE": "No longer available.",
+      "NOT_ENOUGH_STOCK": "Not enough in stock.",
+      "OWN_PRODUCT": "You can’t buy from your own shop."
+    },
+    "fixBag": "Something in your bag needs fixing before you can order.",
+    "goToBag": "Go to your bag",
+    "place": "Place order · {total}",
+    "placing": "Placing your order…",
+    "terms": "You pay on the next step. Your items are held for you until then.",
+    "errors": {
+      "cartChanged": "Something in your bag changed. Check the items below.",
+      "priceChanged": "The total changed. Check it below, then place your order again.",
+      "notDeliverable": "We can’t deliver to that address yet.",
+      "empty": "Your bag is empty.",
+      "noAddress": "Choose a delivery address.",
+      "failed": "We couldn’t place your order. Try again.",
+      "signedOut": "Sign in again to continue."
+    },
+    "pay": {
+      "title": "Payment",
+      "order": "Order {number}",
+      "testNote": "Test payment: no card is charged. Real card payments (Stripe) come later.",
+      "pay": "Pay {total} (test)",
+      "cancel": "Cancel this order",
+      "holdNote": "Your items are held for you while the order waits for payment. Cancelling puts them back on sale.",
+      "later": "Pay later from your orders"
+    }
+  },
+  "orders": {
+    "title": "Your orders",
+    "emptyTitle": "You haven’t placed an order yet.",
+    "shopNow": "Start shopping",
+    "detailTitle": "Order details",
+    "number": "Order {number}",
+    "placedOn": "Placed on {date}",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "payment": "Payment",
+    "fulfillment": "Delivery",
+    "inProgress": "In progress",
+    "paymentStatuses": {
+      "REQUIRES_PAYMENT": "Waiting for payment",
+      "PROCESSING": "Processing",
+      "SUCCEEDED": "Paid",
+      "FAILED": "Failed",
+      "CANCELED": "Cancelled"
+    },
+    "fulfillmentStatuses": {
+      "UNFULFILLED": "Waiting for the shop",
+      "SOURCING": "Sourcing",
+      "PACKING": "Being packed",
+      "SHIPPED": "Shipped",
+      "DELIVERED": "Delivered",
+      "CANCELED": "Cancelled"
+    },
+    "payNow": "Pay now",
+    "paidBanner": "Payment received. The shop will start packing your order.",
+    "deliveryAddress": "Delivery address",
+    "subtotal": "Items",
+    "delivery": "Delivery",
+    "total": "Total",
+    "vat": "Includes VAT of {amount}"
+  },
+  "home": {
+    "hero": {
+      "subtitle": "Everyday pieces for your wardrobe, home and thoughtful gifts.",
+      "cta": "Shop new arrivals"
+    },
+    "categories": {
+      "title": "Shop by category"
+    },
+    "rail": {
+      "title": "A few good finds",
+      "viewAll": "View all",
+      "loadError": "We couldn't load these picks.",
+      "retry": "Try again",
+      "browse": "Browse the shop"
     }
   }
 }
