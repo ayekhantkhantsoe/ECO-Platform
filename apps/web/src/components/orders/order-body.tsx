@@ -2,13 +2,21 @@ import { addressLines, type OrderView } from '@eco/shared';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { ShopLines } from '@/components/checkout/order-summary';
-import { countryName, formatPrice } from '@/lib/localized';
+import { Link } from '@/i18n/navigation';
+import { countryName, formatDate, formatPrice } from '@/lib/localized';
 
 /**
  * Everything below an order's header: each shop's part with its delivery status, the delivery
  * address and the totals. Shared by the customer's receipt and the staff view of an order.
  */
-export async function OrderBody({ order }: { order: OrderView }) {
+export async function OrderBody({
+  order,
+  canReturn = false,
+}: {
+  order: OrderView;
+  /** The customer's own receipt links to "Request a return"; the staff view does not. */
+  canReturn?: boolean;
+}) {
   const t = await getTranslations('orders');
   const locale = await getLocale();
   const money = (amountMinor: number) =>
@@ -22,6 +30,11 @@ export async function OrderBody({ order }: { order: OrderView }) {
             <span className="text-muted-foreground">{t('fulfillment')}: </span>
             <strong>{t(`fulfillmentStatuses.${s.fulfillmentStatus}`)}</strong>
           </p>
+          {s.cancelReason ? (
+            <p className="text-sm">
+              {t('shopCancelled', { reason: s.cancelReason })}
+            </p>
+          ) : null}
           <ShopLines
             shopName={s.shop.name}
             lines={s.items.map((i) => ({ ...i, key: i.id }))}
@@ -30,6 +43,21 @@ export async function OrderBody({ order }: { order: OrderView }) {
             currency={order.currency}
             locale={locale}
           />
+          {canReturn && s.returnableUntil ? (
+            <p className="text-sm">
+              <Link
+                href={`/account/returns/new/${s.id}`}
+                className="font-semibold text-primary hover:underline"
+              >
+                {t('requestReturn')}
+              </Link>{' '}
+              <span className="text-muted-foreground">
+                {t('returnUntil', {
+                  date: formatDate(s.returnableUntil, locale),
+                })}
+              </span>
+            </p>
+          ) : null}
         </div>
       ))}
 

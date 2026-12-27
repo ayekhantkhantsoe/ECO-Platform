@@ -88,15 +88,26 @@ async function Checkout() {
       <section className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">{t('review')}</h2>
         {summary.groups.map((g) => (
-          <ShopLines
-            key={g.shop.id}
-            shopName={g.shop.name}
-            lines={g.lines.map((l) => ({ ...l, key: l.variantId }))}
-            subtotalMinor={g.subtotalMinor}
-            deliveryMinor={g.deliveryMinor}
-            currency={summary.currency}
-            locale={locale}
-          />
+          <div key={g.shop.id} className="flex flex-col gap-1">
+            <ShopLines
+              shopName={g.shop.name}
+              lines={g.lines.map((l) => ({ ...l, key: l.variantId }))}
+              subtotalMinor={g.subtotalMinor}
+              deliveryMinor={g.deliveryMinor}
+              currency={summary.currency}
+              locale={locale}
+            />
+            {g.freeDeliveryOverMinor !== null ? (
+              <p className="text-sm text-muted-foreground">
+                {g.subtotalMinor >= g.freeDeliveryOverMinor
+                  ? t('freeDeliveryReached', { shop: g.shop.name })
+                  : t('freeDeliveryMore', {
+                      shop: g.shop.name,
+                      amount: money(g.freeDeliveryOverMinor - g.subtotalMinor),
+                    })}
+              </p>
+            ) : null}
+          </div>
         ))}
         <dl className="flex flex-col gap-1 rounded-xl border bg-card p-4">
           <div className="flex justify-between text-sm">

@@ -9,6 +9,7 @@ import {
   customerReceipt,
   emailLang,
   sellerNewOrder,
+  shopCancelled,
   shipmentUpdate,
 } from './order-email-templates.js';
 
@@ -138,6 +139,43 @@ export class OrderEmails {
       await this.email.send({ to: user.email, subject, text });
     } catch (error) {
       this.log.error('Could not send shipment email', errorText(error));
+    }
+  }
+
+  /** Tells the customer a shop cancelled its part and the money is on its way back. */
+  async shopOrderCancelled(shopOrderId: string): Promise<void> {
+    try {
+      const s = await this.prisma.shopOrder.findUnique({
+        where: { id: shopOrderId },
+        include: {
+          shop: { select: { name: true } },
+          order: {
+            select: {
+              id: true,
+              number: true,
+              currency: true,
+              user: { select: { email: true, fullName: true, locale: true } },
+            },
+          },
+        },
+      });
+      const user = s?.order.user;
+      if (!s || !user?.email) return;
+      const lang = emailLang(user.locale);
+      const { subject, text } = shopCancelled({
+        lang,
+        currency: s.order.currency,
+        customerName: user.fullName,
+        orderNumber: s.order.number,
+        shopName: s.shop.name,
+        reason: s.cancelReason ?? '',
+        refundMinor: s.totalMinor,
+        refundedToCard: s.cancelRefundId !== null,
+        link: this.link(lang, `/account/orders/${s.order.id}`),
+      });
+      await this.email.send({ to: user.email, subject, text });
+    } catch (error) {
+      this.log.error('Could not send cancellation email', errorText(error));
     }
   }
 

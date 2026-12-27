@@ -12,6 +12,7 @@ import {
   SellerOrdersController,
 } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
+import { SellerCancelService } from './seller-cancel.service.js';
 
 /**
  * Orders, receipts, separate payment/fulfillment status, and F09 'Add to This Order' adjustments (never edit the old receipt).
@@ -31,6 +32,7 @@ import { OrdersService } from './orders.service.js';
     OrderPayments,
     OrdersExpiryJob,
     AdminOrdersService,
+    SellerCancelService,
   ],
 })
 export class OrdersModule {}

@@ -1,5 +1,6 @@
 import {
   NEXT_FULFILLMENT,
+  returnDeadline,
   UNPAID_ORDER_TTL_MINUTES,
   unpaidOrderExpiry,
   type AddressLike,
@@ -218,10 +219,16 @@ export class OrdersService {
       take: 100,
       include: {
         order: { select: { number: true, currency: true, address: true } },
-        items: { select: ITEM_SELECT },
+        items: { select: { ...ITEM_SELECT, commissionMinor: true } },
+        returnRequests: {
+          where: { status: 'REFUNDED' },
+          select: { refundMinor: true, commissionReversedMinor: true },
+        },
       },
     });
     return rows.map((r) => ({
+      ...sellerMoney(r),
+      cancelReason: r.cancelReason ?? null,
       id: r.id,
       orderNumber: r.order.number,
       createdAt: r.createdAt.toISOString(),
@@ -254,7 +261,10 @@ export class OrdersService {
     // Guarded by the status we read, so two clicks cannot skip a step.
     const { count } = await this.prisma.shopOrder.updateMany({
       where: { id: shopOrderId, fulfillmentStatus: current.fulfillmentStatus },
-      data: { fulfillmentStatus: next },
+      data: {
+        fulfillmentStatus: next,
+        ...(next === 'DELIVERED' ? { deliveredAt: new Date() } : {}),
+      },
     });
     if (count === 0) throw new ConflictException({ code: 'INVALID_STATE' });
     void this.emails.shopOrderMoved(shopOrderId, next);
@@ -292,6 +302,27 @@ export function unpaidCutoff(now: Date): Date {
   return new Date(now.getTime() - UNPAID_ORDER_TTL_MINUTES * 60_000);
 }
 
+/** What ECO keeps and what the shop earns from its part of an order (M2). */
+export function sellerMoney(r: {
+  fulfillmentStatus: FulfillmentStatus;
+  totalMinor: number;
+  items: { commissionMinor?: number }[];
+  returnRequests?: { refundMinor: number; commissionReversedMinor: number }[];
+}) {
+  if (r.fulfillmentStatus === 'CANCELED') {
+    return { commissionMinor: 0, earningsMinor: 0 };
+  }
+  const returns = r.returnRequests ?? [];
+  const commissionMinor =
+    r.items.reduce((sum, i) => sum + (i.commissionMinor ?? 0), 0) -
+    returns.reduce((sum, x) => sum + x.commissionReversedMinor, 0);
+  const refunded = returns.reduce((sum, x) => sum + x.refundMinor, 0);
+  return {
+    commissionMinor,
+    earningsMinor: r.totalMinor - refunded - commissionMinor,
+  };
+}
+
 /** The receipt as the customer (or staff) sees it. */
 export function orderView(order: OrderWithShops): OrderView {
   return {
@@ -318,6 +349,11 @@ export function orderView(order: OrderWithShops): OrderView {
       deliveryMinor: s.deliveryMinor,
       totalMinor: s.totalMinor,
       items: s.items.map(itemView),
+      cancelReason: s.cancelReason ?? null,
+      returnableUntil:
+        s.fulfillmentStatus === 'DELIVERED' && s.deliveredAt
+          ? returnDeadline(s.deliveredAt).toISOString()
+          : null,
     })),
   };
 }

@@ -108,7 +108,7 @@ async function Order({
         ) : null}
       </div>
 
-      <OrderBody order={order} />
+      <OrderBody order={order} canReturn />
     </>
   );
 }

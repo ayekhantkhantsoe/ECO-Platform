@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 
 import { AuthGuard } from './common/auth/auth.guard.js';
+import { AdminModule } from './modules/admin/admin.module.js';
 import { envSchema } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
 import { BoardsModule } from './modules/boards/boards.module.js';
@@ -18,6 +19,7 @@ import { PaymentsModule } from './modules/payments/payments.module.js';
 import { ReturnsModule } from './modules/returns/returns.module.js';
 import { SellerModule } from './modules/seller/seller.module.js';
 import { UsersModule } from './modules/users/users.module.js';
+import { PayoutsModule } from './modules/payouts/payouts.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -38,6 +40,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
     CampaignsModule,
     GiftsModule,
     ReturnsModule,
+    AdminModule,
+    PayoutsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: AuthGuard }],

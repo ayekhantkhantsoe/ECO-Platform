@@ -305,7 +305,8 @@
       "increase": "Increase quantity, {name}",
       "max": "Up to {max}"
     },
-    "soldBy": "Sold by <link>{shop}</link>"
+    "soldBy": "Sold by <link>{shop}</link>",
+    "negotiate": "Negotiate a deal"
   },
   "bag": {
     "title": "Your bag",
@@ -382,7 +383,9 @@
     "soldBy": "Sold by {shop}",
     "shopGroup": "Sold by <link>{shop}</link>",
     "shopGroupLabel": "Items sold by {shop}",
-    "unavailableGroup": "No longer available"
+    "unavailableGroup": "No longer available",
+    "bundlePrompt": "Buying these together? Suggest a total.",
+    "bundleOffer": "Make a bundle offer"
   },
   "account": {
     "nav": {
@@ -395,7 +398,8 @@
       "gifts": "Gifts",
       "boards": "Saved boards",
       "sell": "Sell on ECO",
-      "shop": "My shop"
+      "shop": "My shop",
+      "returns": "Returns"
     },
     "profile": {
       "title": "Profile & sign-in",
@@ -589,8 +593,18 @@
           "UNFULFILLED": "Start packing",
           "PACKING": "Mark as shipped",
           "SHIPPED": "Mark as delivered"
-        }
-      }
+        },
+        "returns": "Returns",
+        "cancelTitle": "Can’t fulfil this order?",
+        "cancelHelp": "The customer gets the full amount back, including delivery, and the items go back on sale. This can’t be undone.",
+        "cancelReason": "Reason the customer will see",
+        "cancelSubmit": "Cancel and refund",
+        "cancelled": "Cancelled: {reason}",
+        "earnings": "ECO commission {commission} · You earn {earnings}"
+      },
+      "deliverySettings": "Delivery settings",
+      "payoutsLink": "Payouts",
+      "inboxLink": "Offers"
     }
   },
   "address": {
@@ -717,6 +731,30 @@
       "previous": "Previous",
       "next": "Next",
       "page": "Page {page}"
+    },
+    "audit": {
+      "empty": "No staff actions recorded yet."
+    },
+    "refunds": {
+      "empty": "No money has been sent back yet.",
+      "kinds": {
+        "RETURN": "Return",
+        "SHOP_CANCEL": "Cancelled by shop"
+      },
+      "toCard": "Back to card",
+      "testPayment": "Test payment, nothing charged"
+    },
+    "customers": {
+      "search": "Name, email or phone",
+      "apply": "Search",
+      "empty": "No customers found.",
+      "roles": {
+        "CUSTOMER": "Customer",
+        "SELLER": "Seller",
+        "STAFF": "Staff",
+        "ADMIN": "Admin"
+      },
+      "summary": "{count, plural, one {# paid order} other {# paid orders}} · {total} · joined {date}"
     }
   },
   "checkout": {
@@ -766,7 +804,9 @@
       "cardNote": "You pay on Stripe's secure page. ECO never sees your card number.",
       "cardError": "We couldn't open the card payment page. Try again in a moment.",
       "unavailable": "Payment isn't available right now. Try again later."
-    }
+    },
+    "freeDeliveryReached": "Free delivery from {shop}.",
+    "freeDeliveryMore": "Add {amount} more from {shop} for free delivery."
   },
   "orders": {
     "title": "Your orders",
@@ -803,7 +843,10 @@
     "vat": "Includes VAT of {amount}",
     "payWithin": "Pay within {minutes, plural, one {# minute} other {# minutes}} or the order is cancelled.",
     "cancelledNote": "This order was cancelled and its items went back on sale. Unpaid orders are cancelled automatically after {minutes} minutes.",
-    "confirmingBanner": "We're confirming your payment with the bank. This page updates in a moment; refresh it if the status doesn't change."
+    "confirmingBanner": "We're confirming your payment with the bank. This page updates in a moment; refresh it if the status doesn't change.",
+    "requestReturn": "Request a return",
+    "returnUntil": "Return by {date}",
+    "shopCancelled": "The shop cancelled this part and the money is refunded. Reason: {reason}"
   },
   "home": {
     "hero": {
@@ -819,6 +862,204 @@
       "loadError": "We couldn't load these picks.",
       "retry": "Try again",
       "browse": "Browse the shop"
+    }
+  },
+  "returns": {
+    "title": "Your returns",
+    "newTitle": "Request a return",
+    "shopTitle": "Return requests",
+    "adminTitle": "Returns",
+    "number": "Return {number}",
+    "forOrder": "Order {order} · {shop}",
+    "until": "You can return items until {date}",
+    "empty": "You haven’t asked to return anything.",
+    "toOrders": "Go to your orders",
+    "open": "Open",
+    "back": "← Back to returns",
+    "statuses": {
+      "REQUESTED": "Waiting for the shop",
+      "APPROVED": "Approved: send the items back",
+      "REJECTED": "Rejected by the shop",
+      "DISPUTED": "With ECO staff",
+      "REFUNDED": "Refunded",
+      "CLOSED": "Closed",
+      "CANCELED": "Cancelled"
+    },
+    "reasons": {
+      "FAULTY": "Faulty or damaged",
+      "WRONG_ITEM": "Wrong item received",
+      "NOT_AS_DESCRIBED": "Not as described",
+      "CHANGED_MIND": "Changed my mind"
+    },
+    "shippingBy": {
+      "SELLER": "The shop pays return shipping",
+      "CUSTOMER": "You pay return shipping"
+    },
+    "sendBack": {
+      "SELLER": "Send the items back to the shop. The shop pays the return shipping. You are refunded when the shop has received them.",
+      "CUSTOMER": "Send the items back to the shop at your own cost. You are refunded when the shop has received them."
+    },
+    "reason": "Reason",
+    "shipping": "Return shipping",
+    "refund": "Refund",
+    "customerNote": "Your note",
+    "sellerNote": "Note from the shop",
+    "disputeNote": "Why you disagree",
+    "staffNote": "Note from ECO staff",
+    "refundedToCard": "The money went back to the card you paid with. It can take a few days to show.",
+    "refundedNoCard": "This order was paid with the test payment, so no card was charged and nothing went back to a card.",
+    "waitingForShop": "The shop will approve or reject your request. We email you when it does.",
+    "waitingForStaff": "ECO staff are looking at this and will decide.",
+    "cancel": "Cancel this return",
+    "disputeTitle": "Disagree with the shop?",
+    "disputeHelp": "ECO staff will read both sides and decide. Their decision is final.",
+    "disputePlaceholder": "Tell staff why the rejection is wrong",
+    "dispute": "Ask ECO staff to decide",
+    "whichItems": "What do you want to send back?",
+    "quantityOf": "Quantity to return (up to {max})",
+    "alreadyReturned": "Already in a return",
+    "whyReturn": "Why are you returning it?",
+    "tellUsMore": "Tell the shop what happened",
+    "refundExplain": "Your refund is the price of the items you return. If the shop is at fault and the whole shop order goes back, delivery is refunded too. The money is sent once the shop confirms it received the items.",
+    "submit": "Send return request",
+    "backToOrder": "Back to order",
+    "notReturnable": "This order can’t be returned: it isn’t delivered yet, or the 7 day return window has ended.",
+    "nothingLeft": "Everything in this order is already part of a return.",
+    "errors": {
+      "reason": "Choose a reason.",
+      "items": "Choose at least one item to return.",
+      "note": "Tell the shop what happened.",
+      "windowClosed": "The 7 day return window has ended.",
+      "quantity": "One of the quantities is no longer available. Check the numbers and try again.",
+      "failed": "We couldn’t send your request. Try again."
+    },
+    "backToShop": "Back to my shop",
+    "noShop": "You don’t have a shop yet.",
+    "shopEmpty": "No return requests yet.",
+    "respond": "Respond",
+    "filter": "Filter by status",
+    "all": "All",
+    "adminEmpty": "No returns here.",
+    "decide": "Decide",
+    "approveTitle": "Approve",
+    "approvePlaceholder": "Optional: where to send the items",
+    "approve": "Approve return",
+    "rejectTitle": "Reject",
+    "rejectPlaceholder": "Why you are rejecting (the customer will see this)",
+    "reject": "Reject return",
+    "receivedTitle": "Items received?",
+    "receivedHelp": "Once you confirm, the customer is refunded straight away. This can’t be undone.",
+    "received": "I received the items: refund now",
+    "decideTitle": "Decide this dispute",
+    "decisionRefund": "Refund the customer",
+    "decisionUphold": "Uphold the shop’s rejection",
+    "staffPlaceholder": "Your decision and why (both sides will see this)",
+    "restock": "Put these items back on sale",
+    "restocked": "Back on sale"
+  },
+  "shopSettings": {
+    "title": "Delivery settings",
+    "backToShop": "Back to my shop",
+    "noShop": "You don’t have a shop yet.",
+    "fee": "Delivery fee per order (AED)",
+    "feeHelp": "Between 0 and 100, VAT included. New orders use it; orders already placed don’t change.",
+    "freeOver": "Free delivery from (AED)",
+    "freeOverHelp": "Customers whose items from your shop reach this amount pay no delivery. Leave empty to always charge.",
+    "save": "Save",
+    "saved": "Saved.",
+    "failed": "We couldn’t save that. Check the amounts and try again."
+  },
+  "payouts": {
+    "title": "Payouts",
+    "backToShop": "Back to my shop",
+    "how": "ECO holds each payment and sends your share 7 days after delivery, if no return is open. Your share is the order total minus refunds and the ECO commission.",
+    "noShop": "You do not have a shop yet.",
+    "notStarted": "Set up your payout account to get paid. Stripe asks for your identity and bank details; ECO never sees them.",
+    "unfinished": "Your payout account is not ready yet. Finish the details, or wait while Stripe checks them.",
+    "ready": "Your payout account is ready.",
+    "start": "Set up payouts",
+    "continue": "Continue setup",
+    "failed": "We could not open the payout setup. Please try again later.",
+    "pending": "Waiting to be paid",
+    "paid": "Paid to you",
+    "none": "No payouts yet."
+  },
+  "conversations": {
+    "title": "Offers and requests",
+    "inboxTitle": "Offers from customers",
+    "adminTitle": "Offers and requests (read only)",
+    "newTitle": "Ask the shop",
+    "back": "Back",
+    "backToShop": "Back to my shop",
+    "noShop": "You do not have a shop yet.",
+    "empty": {
+      "customer": "No requests yet. Use “Negotiate a deal” on a product, or “Make a bundle offer” in your bag.",
+      "shop": "No customer requests yet.",
+      "admin": "No requests yet."
+    },
+    "types": {
+      "NEGOTIATION": "Negotiate a deal",
+      "BUNDLE_OFFER": "Bundle offer",
+      "SOURCING": "Find it for me",
+      "BUDGET": "Shop my budget"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "SUBMITTED": "Submitted",
+      "AWAITING_SHOP": "Waiting for the shop",
+      "AWAITING_CUSTOMER": "Waiting for the customer",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    },
+    "quoteStatus": {
+      "DRAFT": "Draft",
+      "SENT": "Open",
+      "ACCEPTED": "Accepted, payment required",
+      "PAID": "Paid",
+      "SUPERSEDED": "Replaced",
+      "EXPIRED": "Expired",
+      "REJECTED": "Turned down",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "customer": "Customer",
+    "asked": "Asked about",
+    "quoteTitle": "Quote v{version}",
+    "delivery": "Delivery (AED)",
+    "total": "Total",
+    "expires": "Open until {date}",
+    "deliverTo": "Deliver to",
+    "acceptHelp": "Accepting holds the items and takes you to payment. You then have 30 minutes to pay.",
+    "accept": "Accept and pay {total}",
+    "addAddress": "Add a delivery address to accept",
+    "viewOrder": "View order",
+    "history": "Earlier quotes ({count})",
+    "messages": "Messages",
+    "proposed": "Offers {amount} for the items",
+    "message": "Message",
+    "counter": "Counter-offer for the items (AED, optional)",
+    "counterHelp": "A counter-offer turns down the open quote. The shop sends a new one.",
+    "send": "Send",
+    "newQuote": "Send a quote",
+    "unitPrice": "Price each (AED)",
+    "note": "Note (optional)",
+    "quoteHelp": "The customer has 24 hours to accept. A new quote replaces the open one.",
+    "sendQuote": "Send quote",
+    "close": "Close this request",
+    "yourOffer": "Your offer for the items (AED, optional)",
+    "yourOfferHelp": "Delivery is set in the shop’s quote.",
+    "sendRequest": "Send to the shop",
+    "bundleNeedsTwo": "A bundle offer needs at least two items from the same shop in your bag.",
+    "errors": {
+      "UNAVAILABLE": "An item is no longer available in that quantity.",
+      "OWN_PRODUCT": "You cannot make a request to your own shop.",
+      "MIXED_SHOPS": "A request can only cover one shop.",
+      "TOO_MANY": "You have too many open requests. Close one first.",
+      "CLOSED": "This request is closed.",
+      "ALREADY_ACCEPTED": "A quote has already been accepted.",
+      "QUOTE_UNAVAILABLE": "This quote can no longer be accepted. Ask for a new one.",
+      "NOT_DELIVERABLE": "We cannot deliver to that address.",
+      "BELOW_MINIMUM": "The total is below the smallest card payment.",
+      "failed": "That did not work. Check the fields and try again."
     }
   }
 }

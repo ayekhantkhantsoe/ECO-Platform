@@ -19,6 +19,7 @@ import {
 
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import { CurrentUser, Roles } from '../../common/auth/decorators.js';
+import { Audited } from '../admin/audit.js';
 import { SellerService } from './seller.service.js';
 
 /**
@@ -61,6 +62,7 @@ export class AdminSellerController {
   }
 
   @Post(':id/approve')
+  @Audited('application.approve', 'seller application')
   @HttpCode(200)
   approve(
     @CurrentUser() staff: AuthUser,
@@ -70,6 +72,7 @@ export class AdminSellerController {
   }
 
   @Post(':id/reject')
+  @Audited('application.reject', 'seller application')
   @HttpCode(200)
   reject(
     @CurrentUser() staff: AuthUser,

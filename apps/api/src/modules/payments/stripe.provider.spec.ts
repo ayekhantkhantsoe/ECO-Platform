@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { money } from '@eco/shared';
 
 import { StripePaymentProvider } from './stripe.provider.js';
+import { checkoutLines } from './stripe.provider.js';
 
 describe('StripePaymentProvider', () => {
   const provider = new StripePaymentProvider(
@@ -37,5 +38,39 @@ describe('StripePaymentProvider webhook', () => {
     expect(() =>
       provider.parseWebhook(Buffer.from('{"id":"evt_1"}'), 't=1,v1=bad'),
     ).toThrow();
+  });
+});
+
+describe('checkoutLines', () => {
+  const base = {
+    orderId: 'o1',
+    orderNumber: 'ECO-1',
+    amount: { amountMinor: 11500, currency: 'AED' as const },
+    successUrl: 's',
+    cancelUrl: 'c',
+    idempotencyKey: 'k',
+  };
+
+  it('lists items when they add up to the total', () => {
+    const rows = checkoutLines({
+      ...base,
+      lines: [
+        { name: 'Shirt', unitAmountMinor: 5000, quantity: 2 },
+        { name: 'Delivery', unitAmountMinor: 1500, quantity: 1 },
+      ],
+    });
+    expect(rows.map((r) => r.price_data.product_data.name)).toEqual([
+      'Shirt',
+      'Delivery',
+    ]);
+  });
+
+  it('falls back to one row when they do not', () => {
+    const rows = checkoutLines({
+      ...base,
+      lines: [{ name: 'Shirt', unitAmountMinor: 1, quantity: 1 }],
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.price_data.unit_amount).toBe(11500);
   });
 });

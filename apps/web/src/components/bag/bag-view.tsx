@@ -273,6 +273,18 @@ function ShopGroup({
         ) : null}
       </div>
       <ul>{children}</ul>
+      {shop && group.variantIds.length >= 2 ? (
+        <p className="border-t py-3 text-sm">
+          {t('bundlePrompt')}{' '}
+          <Link
+            href={`/account/conversations/new?shop=${shop.slug}`}
+            prefetch={false}
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            {t('bundleOffer')}
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -133,6 +133,18 @@ export async function advanceShopOrder(formData: FormData): Promise<void> {
   refresh();
 }
 
+/** Seller: cancel an order that has not shipped; the customer is refunded in full. */
+export async function cancelShopOrder(formData: FormData): Promise<void> {
+  const id = text(formData, 'id');
+  const reason = text(formData, 'reason');
+  if (!id || reason.length < 3) return;
+  await apiAsUser(`/seller/orders/${id}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  }).catch(ignoreWrongState);
+  refresh();
+}
+
 /** Already paid, cancelled, expired or moved on: the page you land on shows the real state. */
 function ignoreWrongState(error: unknown) {
   const code = errorCode(error);

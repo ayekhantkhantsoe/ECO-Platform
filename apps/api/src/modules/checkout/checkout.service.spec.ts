@@ -21,6 +21,8 @@ function row(
     owner?: string | null;
     hidden?: boolean;
     shopStatus?: string;
+    fee?: number;
+    freeOver?: number;
   } = {},
 ) {
   const shopId = over.shop ?? 'shop-a';
@@ -44,6 +46,8 @@ function row(
           name: shopId,
           status: over.shopStatus ?? 'ACTIVE',
           ownerId: over.owner ?? SELLER,
+          deliveryFeeMinor: over.fee ?? null,
+          freeDeliveryOverMinor: over.freeOver ?? null,
         },
       },
     },
@@ -214,5 +218,17 @@ describe('CheckoutService.place', () => {
     await expect(b.service.place(USER, input(11500))).rejects.toMatchObject({
       response: { code: 'NOT_DELIVERABLE' },
     });
+  });
+});
+
+describe('CheckoutService delivery settings', () => {
+  it('uses each shop’s own fee and free-delivery threshold', async () => {
+    const { service } = setup([
+      row(V1, { shop: 'shop-a', fee: 2500, price: 10000 }),
+      row(V2, { shop: 'shop-b', fee: 2000, freeOver: 5000, price: 6000 }),
+    ]);
+    const summary = await service.summary(USER);
+    expect(summary.groups.map((g) => g.deliveryMinor)).toEqual([2500, 0]);
+    expect(summary.totalMinor).toBe(18500);
   });
 });

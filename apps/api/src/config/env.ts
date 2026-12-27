@@ -31,6 +31,10 @@ export const envSchema = z.object({
   EMAIL_FROM: z.string().default('ECO <onboarding@resend.dev>'),
   STRIPE_SECRET_KEY: z.string().default(''),
   STRIPE_WEBHOOK_SECRET: z.string().default(''),
+  /** Signing secret of the separate webhook endpoint for connected accounts, if there is one. */
+  STRIPE_CONNECT_WEBHOOK_SECRET: z.string().default(''),
+  /** Kind of seller account to create. Which ones are allowed depends on the platform's country. */
+  STRIPE_CONNECT_ACCOUNT_TYPE: z.enum(['express', 'custom']).default('express'),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -17,6 +17,10 @@ function setup(order: Record<string, unknown> | null, claimed = 1) {
     createCheckout: vi.fn().mockResolvedValue({ url: 'https://pay.test/x' }),
     parseWebhook: vi.fn(),
     refund: vi.fn().mockResolvedValue({ providerRefundId: 're_1' }),
+    createSellerAccount: vi.fn(),
+    createSellerOnboardingLink: vi.fn(),
+    getSellerAccount: vi.fn(),
+    transfer: vi.fn(),
   };
   const orders = { expireUnpaid: vi.fn().mockResolvedValue(0) };
   const emails = { orderPaid: vi.fn().mockResolvedValue(undefined) };

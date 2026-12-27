@@ -29,6 +29,18 @@ export default async function MyShopPage() {
           <Button asChild variant="outline">
             <Link href="/account/shop/orders">{t('orders.title')}</Link>
           </Button>
+          <Button asChild variant="outline">
+            <Link href="/account/shop/settings">{t('deliverySettings')}</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/account/shop/inbox">{t('inboxLink')}</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/account/shop/payouts">{t('payoutsLink')}</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/account/shop/returns">{t('orders.returns')}</Link>
+          </Button>
           <Button asChild>
             <Link href="/account/shop/products/new">{t('newProduct')}</Link>
           </Button>

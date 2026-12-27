@@ -223,3 +223,46 @@ export function shipmentUpdate(input: ShipmentInput) {
     text,
   };
 }
+
+/** To the customer when a shop cancels its part of a paid order. */
+export function shopCancelled(
+  input: Money & {
+    lang: EmailLang;
+    customerName: string | null;
+    orderNumber: string;
+    shopName: string;
+    reason: string;
+    refundMinor: number;
+    refundedToCard: boolean;
+    link: string;
+  },
+) {
+  const ar = input.lang === 'ar';
+  const amount = money(input.refundMinor, input.currency, input.lang);
+  const hi = WORDS[input.lang].hi(input.customerName);
+  const body = ar
+    ? `ألغى ${input.shopName} الجزء الخاص به من طلبك ${input.orderNumber}.`
+    : `${input.shopName} cancelled its part of your order ${input.orderNumber}.`;
+  const refund = input.refundedToCard
+    ? ar
+      ? `تم استرداد ${amount} إلى بطاقتك.`
+      : `We refunded ${amount} to your card.`
+    : ar
+      ? `تم الدفع بالدفع التجريبي، لذلك لم يُسحب أي مبلغ من بطاقة (${amount}).`
+      : `This order was paid with the test payment, so no card was charged (${amount}).`;
+  return {
+    subject: ar
+      ? `إلغاء جزء من طلبك ${input.orderNumber}`
+      : `Part of your ECO order ${input.orderNumber} was cancelled`,
+    text: [
+      hi,
+      '',
+      body,
+      `${ar ? 'السبب' : 'Reason'}: ${input.reason}`,
+      '',
+      refund,
+      '',
+      `${WORDS[input.lang].viewOrder}: ${input.link}`,
+    ].join('\n'),
+  };
+}

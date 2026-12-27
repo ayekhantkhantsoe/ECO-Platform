@@ -1,5 +1,30 @@
-import { PagePlaceholder } from '@/components/layout/page-placeholder';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
 
-export default function AdminInboxPage() {
-  return <PagePlaceholder titleKey="adminInbox" specRef="S8" />;
+import { RequestList } from '@/components/conversations/request-list';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('conversations');
+  return { title: t('adminTitle'), robots: { index: false } };
+}
+
+export default async function AdminInboxPage() {
+  const t = await getTranslations('conversations');
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[28px] leading-9 font-semibold">
+          {t('adminTitle')}
+        </h1>
+      </div>
+      <Suspense
+        fallback={
+          <div aria-hidden className="h-64 animate-pulse rounded-xl bg-muted" />
+        }
+      >
+        <RequestList side="admin" />
+      </Suspense>
+    </div>
+  );
 }

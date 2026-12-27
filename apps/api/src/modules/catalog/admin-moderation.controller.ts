@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 
 import { Roles } from '../../common/auth/decorators.js';
+import { Audited } from '../admin/audit.js';
 import { AdminModerationService } from './admin-moderation.service.js';
 
 const SHOP_STATUSES = ['PENDING', 'ACTIVE', 'SUSPENDED', 'CLOSED'] as const;
@@ -32,6 +33,7 @@ export class AdminModerationController {
   }
 
   @Post('products/:id/hide')
+  @Audited('product.hide', 'product')
   @HttpCode(200)
   async hide(
     @Param('id', ParseUUIDPipe) id: string,
@@ -42,6 +44,7 @@ export class AdminModerationController {
   }
 
   @Post('products/:id/restore')
+  @Audited('product.restore', 'product')
   @HttpCode(200)
   async restore(@Param('id', ParseUUIDPipe) id: string) {
     await this.moderation.restoreProduct(id);
@@ -57,6 +60,7 @@ export class AdminModerationController {
   }
 
   @Post('shops/:id/suspend')
+  @Audited('shop.suspend', 'shop')
   @HttpCode(200)
   async suspend(
     @Param('id', ParseUUIDPipe) id: string,
@@ -67,6 +71,7 @@ export class AdminModerationController {
   }
 
   @Post('shops/:id/reactivate')
+  @Audited('shop.reactivate', 'shop')
   @HttpCode(200)
   async reactivate(@Param('id', ParseUUIDPipe) id: string) {
     await this.moderation.reactivateShop(id);

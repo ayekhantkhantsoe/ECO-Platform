@@ -20,10 +20,40 @@ export interface PaymentProvider {
     orderNumber: string;
     amount: Money;
     customerEmail?: string;
+    /** What the page lists. Used only when it adds up to `amount`. */
+    lines?: { name: string; unitAmountMinor: number; quantity: number }[];
     successUrl: string;
     cancelUrl: string;
     idempotencyKey: string;
   }): Promise<{ url: string }>;
+
+  /** Creates the seller's account that payouts go to. */
+  createSellerAccount(input: {
+    shopId: string;
+    shopName: string;
+    businessType: 'INDIVIDUAL' | 'COMPANY';
+    email?: string;
+    idempotencyKey: string;
+  }): Promise<{ accountId: string }>;
+
+  /** A one-time link to the provider's own pages where the seller gives their details. */
+  createSellerOnboardingLink(input: {
+    accountId: string;
+    refreshUrl: string;
+    returnUrl: string;
+  }): Promise<{ url: string }>;
+
+  getSellerAccount(accountId: string): Promise<{ payoutsEnabled: boolean }>;
+
+  /** Moves a shop's share of one customer payment to the shop's account. */
+  transfer(input: {
+    accountId: string;
+    amount: Money;
+    /** The customer payment the money comes from */
+    sourcePaymentId: string;
+    reference: string;
+    idempotencyKey: string;
+  }): Promise<{ providerTransferId: string }>;
 
   /** Verifies the webhook signature and says what happened. Throws when it is not genuine. */
   parseWebhook(rawBody: Buffer, signature: string): PaymentEvent;
@@ -43,6 +73,7 @@ export type PaymentEvent =
       providerPaymentId: string;
       amount: Money;
     }
+  | { type: 'account'; accountId: string; payoutsEnabled: boolean }
   | { type: 'ignored' };
 
 export const PAYMENT_PROVIDER = Symbol('PAYMENT_PROVIDER');

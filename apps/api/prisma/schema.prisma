@@ -49,6 +49,7 @@ enum ProductStatus {
 /// Created on the first authenticated API call (UsersService.resolveFromClaims).
 /// Email and phone mirror Supabase Auth; either can be missing (phone-only or email-only sign-in).
 model User {
+  requestThreads RequestThread[]
   id             String   @id @db.Uuid
   email          String?  @unique
   /// E.164, e.g. "+971501234567"
@@ -63,6 +64,7 @@ model User {
 
   addresses         Address[]
   orders            Order[]
+  returnRequests    ReturnRequest[]
   cart              Cart?
   shop              Shop?
   sellerApplication SellerApplication?
@@ -123,8 +125,18 @@ model Shop {
   businessType       BusinessType       @default(INDIVIDUAL)
   /// Why staff suspended the shop; shown to the owner. NULL unless SUSPENDED.
   suspendedReason    String?
+  /// The shop's flat delivery fee in fils, VAT included. NULL = the platform default.
+  deliveryFeeMinor   Int?
+  /// Orders from this shop at or above this subtotal ship free. NULL = never free.
+  freeDeliveryOverMinor Int?
+  /// The seller's account at the payment provider, where payouts go (M1)
+  stripeAccountId       String?            @unique
+  requestThreads        RequestThread[]
+  /// The provider has verified the account and can receive money
+  payoutsEnabled        Boolean            @default(false)
   products           Product[]
   shopOrders         ShopOrder[]
+  returnRequests     ReturnRequest[]
   application        SellerApplication?
   createdAt          DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
@@ -286,26 +298,29 @@ enum FulfillmentStatus {
 /// One customer checkout (spec S5). Split into one ShopOrder per seller (M3). Prices, names and
 /// the address are copied here so later edits to products or addresses never change a receipt.
 model Order {
-  id             String        @id @default(uuid()) @db.Uuid
+  quote             Quote?
+  id                String        @id @default(uuid()) @db.Uuid
   /// Shown to people, e.g. ECO-3F9A21C4
-  number         String        @unique
-  userId         String        @db.Uuid
-  user           User          @relation(fields: [userId], references: [id], onDelete: Restrict)
-  currency       Currency      @default(AED)
-  subtotalMinor  Int
-  deliveryMinor  Int
-  totalMinor     Int
+  number            String        @unique
+  userId            String        @db.Uuid
+  user              User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  currency          Currency      @default(AED)
+  subtotalMinor     Int
+  deliveryMinor     Int
+  totalMinor        Int
   /// UAE VAT already included in the total
-  vatMinor       Int
+  vatMinor          Int
   /// Delivery address as it was at checkout (AddressLike)
-  address        Json
-  paymentStatus  PaymentStatus @default(REQUIRES_PAYMENT)
-  paidAt         DateTime?     @db.Timestamptz(3)
+  address           Json
+  paymentStatus     PaymentStatus @default(REQUIRES_PAYMENT)
+  paidAt            DateTime?     @db.Timestamptz(3)
+  /// The card payment at the provider (Stripe payment intent); empty for test payments. Needed to refund.
+  providerPaymentId String?
   /// Makes "Place order" safe to repeat after a network failure
-  idempotencyKey String
-  shopOrders     ShopOrder[]
-  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  idempotencyKey    String
+  shopOrders        ShopOrder[]
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
 
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
@@ -322,7 +337,21 @@ model ShopOrder {
   deliveryMinor     Int
   totalMinor        Int
   fulfillmentStatus FulfillmentStatus @default(UNFULFILLED)
+  /// When the shop marked it delivered; the return window (7 days) counts from here
+  deliveredAt       DateTime?         @db.Timestamptz(3)
+  /// Set when the shop cancels a paid order before shipping it
+  cancelledAt       DateTime?         @db.Timestamptz(3)
+  cancelReason      String?
+  /// Empty for test payments (nothing was charged)
+  cancelRefundId    String?
+  /// Set when the shop's money is (being) transferred (M5); claimed before calling the provider
+  paidOutAt         DateTime?         @db.Timestamptz(3)
+  /// What the shop was paid: total minus refunds and net commission
+  payoutMinor       Int?
+  /// Empty when there was nothing to transfer
+  payoutTransferId  String?
   items             OrderItem[]
+  returnRequests    ReturnRequest[]
   createdAt         DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
 
@@ -345,7 +374,182 @@ model OrderItem {
   unitPriceMinor Int
   quantity       Int
   lineTotalMinor Int
+  /// ECO's commission on this line, copied at purchase time (M2). 0 on older orders.
+  commissionRateBps Int @default(0)
+  commissionMinor   Int @default(0)
+  returnItems    ReturnItem[]
 
   @@index([shopOrderId])
   @@index([variantId])
+}
+
+enum ReturnReason {
+  FAULTY
+  WRONG_ITEM
+  NOT_AS_DESCRIBED
+  CHANGED_MIND
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  DISPUTED
+  REFUNDED
+  CLOSED
+  CANCELED
+}
+
+/// A customer's request to send back items of one shop's part of an order and get money back (M8).
+/// Seller decides; the customer can escalate a rejection to staff (DISPUTED).
+model ReturnRequest {
+  id               String       @id @default(uuid()) @db.Uuid
+  /// Shown to people, e.g. RET-3F9A21C4
+  number           String       @unique
+  shopOrderId      String       @db.Uuid
+  shopOrder        ShopOrder    @relation(fields: [shopOrderId], references: [id], onDelete: Restrict)
+  userId           String       @db.Uuid
+  user             User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  shopId           String       @db.Uuid
+  shop             Shop         @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  reason           ReturnReason
+  note             String
+  status           ReturnStatus @default(REQUESTED)
+  sellerNote       String?
+  /// Why the customer disagrees with a rejection (set when they escalate to staff)
+  disputeNote      String?
+  staffNote        String?
+  /// What the customer gets back, worked out when the request is made
+  refundMinor      Int
+  refundedAt       DateTime?    @db.Timestamptz(3)
+  /// Empty when the order was paid with the test payment (no card was charged)
+  providerRefundId String?
+  /// Commission ECO gives back with this refund (M2)
+  commissionReversedMinor Int @default(0)
+  /// The shop put the returned items back on sale
+  restocked        Boolean      @default(false)
+  items            ReturnItem[]
+  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([shopId, status, createdAt])
+  @@index([status, createdAt])
+  @@index([shopOrderId])
+}
+
+model ReturnItem {
+  id          String        @id @default(uuid()) @db.Uuid
+  returnId    String        @db.Uuid
+  return      ReturnRequest @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  orderItemId String        @db.Uuid
+  orderItem   OrderItem     @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  quantity    Int
+
+  @@index([returnId])
+  @@index([orderItemId])
+}
+
+/// Who on the staff did what, and when. No foreign keys: history outlives what it describes.
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @db.Uuid
+  actorEmail String?
+  action     String
+  targetType String
+  targetId   String
+  detail     String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+}
+
+enum RequestType {
+  BUNDLE_OFFER
+  SOURCING
+  BUDGET
+  NEGOTIATION
+}
+
+enum RequestStatus {
+  DRAFT
+  SUBMITTED
+  AWAITING_SHOP
+  AWAITING_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  PAID
+  SUPERSEDED
+  EXPIRED
+  REJECTED
+  WITHDRAWN
+}
+
+enum MessageFrom {
+  CUSTOMER
+  SHOP
+}
+
+/// A customer asking one shop about a price (F01 bundle offer, F07 negotiate a deal).
+model RequestThread {
+  id        String           @id @default(uuid()) @db.Uuid
+  /// Shown to people, e.g. REQ-3F9A21C4
+  number    String           @unique
+  type      RequestType
+  status    RequestStatus    @default(AWAITING_SHOP)
+  userId    String           @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  shopId    String           @db.Uuid
+  shop      Shop             @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  /// RequestedItem[]: what was asked about, as it was then
+  items     Json
+  messages  RequestMessage[]
+  quotes    Quote[]
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, updatedAt])
+  @@index([shopId, updatedAt])
+}
+
+model RequestMessage {
+  id            String        @id @default(uuid()) @db.Uuid
+  threadId      String        @db.Uuid
+  thread        RequestThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  from          MessageFrom
+  body          String
+  /// The customer's offer for the items, if this message makes one
+  proposalMinor Int?
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([threadId, createdAt])
+}
+
+/// A shop's offer. Never edited: a new price is a new version.
+model Quote {
+  id            String        @id @default(uuid()) @db.Uuid
+  threadId      String        @db.Uuid
+  thread        RequestThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  version       Int
+  status        QuoteStatus   @default(SENT)
+  /// QuotedItem[]
+  items         Json
+  itemsMinor    Int
+  deliveryMinor Int
+  totalMinor    Int
+  currency      Currency      @default(AED)
+  note          String        @default("")
+  expiresAt     DateTime      @db.Timestamptz(3)
+  /// The order made when the customer accepted
+  orderId       String?       @unique @db.Uuid
+  order         Order?        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@unique([threadId, version])
 }

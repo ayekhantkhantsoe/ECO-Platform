@@ -16,11 +16,18 @@ import type { PaymentEvent, PaymentProvider } from './payment-provider.js';
 export class StripePaymentProvider implements PaymentProvider {
   private readonly stripe: Stripe | undefined;
   private readonly webhookSecret: string;
+  private readonly connectWebhookSecret: string;
+  private readonly accountType: 'express' | 'custom';
 
   constructor(config: ConfigService<Env, true>) {
     const key = config.get('STRIPE_SECRET_KEY', { infer: true });
     this.stripe = key ? new Stripe(key) : undefined;
     this.webhookSecret = config.get('STRIPE_WEBHOOK_SECRET', { infer: true });
+    this.connectWebhookSecret = config.get('STRIPE_CONNECT_WEBHOOK_SECRET', {
+      infer: true,
+    });
+    this.accountType =
+      config.get('STRIPE_CONNECT_ACCOUNT_TYPE', { infer: true }) || 'express';
   }
 
   async createCheckout(
@@ -36,16 +43,7 @@ export class StripePaymentProvider implements PaymentProvider {
         customer_email: input.customerEmail,
         metadata: { orderId: input.orderId },
         payment_intent_data: { metadata: { orderId: input.orderId } },
-        line_items: [
-          {
-            quantity: 1,
-            price_data: {
-              currency: input.amount.currency.toLowerCase(),
-              unit_amount: input.amount.amountMinor,
-              product_data: { name: `ECO order ${input.orderNumber}` },
-            },
-          },
-        ],
+        line_items: checkoutLines(input),
         success_url: input.successUrl,
         cancel_url: input.cancelUrl,
       },
@@ -61,11 +59,15 @@ export class StripePaymentProvider implements PaymentProvider {
         'Stripe webhooks are not configured (STRIPE_WEBHOOK_SECRET)',
       );
     }
-    const event = this.client().webhooks.constructEvent(
-      rawBody,
-      signature,
-      this.webhookSecret,
-    );
+    const event = this.verify(rawBody, signature);
+    if (event.type === 'account.updated') {
+      const account = event.data.object;
+      return {
+        type: 'account',
+        accountId: account.id,
+        payoutsEnabled: canBePaid(account),
+      };
+    }
     if (
       event.type !== 'checkout.session.completed' &&
       event.type !== 'checkout.session.async_payment_succeeded'
@@ -95,6 +97,65 @@ export class StripePaymentProvider implements PaymentProvider {
       providerPaymentId: intent,
       amount: money(session.amount_total, currency),
     };
+  }
+
+  async createSellerAccount(
+    input: Parameters<PaymentProvider['createSellerAccount']>[0],
+  ) {
+    const account = await this.client().accounts.create(
+      {
+        type: this.accountType,
+        country: 'AE',
+        email: input.email,
+        business_type:
+          input.businessType === 'COMPANY' ? 'company' : 'individual',
+        capabilities: { transfers: { requested: true } },
+        business_profile: { name: input.shopName },
+        metadata: { shopId: input.shopId },
+      },
+      { idempotencyKey: input.idempotencyKey },
+    );
+    return { accountId: account.id };
+  }
+
+  async createSellerOnboardingLink(
+    input: Parameters<PaymentProvider['createSellerOnboardingLink']>[0],
+  ) {
+    const link = await this.client().accountLinks.create({
+      account: input.accountId,
+      refresh_url: input.refreshUrl,
+      return_url: input.returnUrl,
+      type: 'account_onboarding',
+    });
+    return { url: link.url };
+  }
+
+  async getSellerAccount(accountId: string) {
+    const account = await this.client().accounts.retrieve(accountId);
+    return { payoutsEnabled: canBePaid(account) };
+  }
+
+  async transfer(input: Parameters<PaymentProvider['transfer']>[0]) {
+    const intent = await this.client().paymentIntents.retrieve(
+      input.sourcePaymentId,
+    );
+    const charge =
+      typeof intent.latest_charge === 'string'
+        ? intent.latest_charge
+        : intent.latest_charge?.id;
+    if (!charge) throw new Error('The payment has no charge to transfer from');
+    const transfer = await this.client().transfers.create(
+      {
+        amount: input.amount.amountMinor,
+        currency: input.amount.currency.toLowerCase(),
+        destination: input.accountId,
+        // Ties the transfer to this charge, so it cannot fail for lack of balance.
+        source_transaction: charge,
+        metadata: { reference: input.reference },
+      },
+      { idempotencyKey: input.idempotencyKey },
+    );
+    return { providerTransferId: transfer.id };
   }
 
   async createPayment(input: Parameters<PaymentProvider['createPayment']>[0]) {
@@ -128,6 +189,24 @@ export class StripePaymentProvider implements PaymentProvider {
     return { providerRefundId: refund.id };
   }
 
+  /** Events of the platform and of connected accounts may be signed with different secrets. */
+  private verify(rawBody: Buffer, signature: string) {
+    try {
+      return this.client().webhooks.constructEvent(
+        rawBody,
+        signature,
+        this.webhookSecret,
+      );
+    } catch (error) {
+      if (!this.connectWebhookSecret) throw error;
+      return this.client().webhooks.constructEvent(
+        rawBody,
+        signature,
+        this.connectWebhookSecret,
+      );
+    }
+  }
+
   private client(): Stripe {
     if (!this.stripe)
       throw new NotImplementedException(
@@ -135,4 +214,42 @@ export class StripePaymentProvider implements PaymentProvider {
       );
     return this.stripe;
   }
+}
+
+function canBePaid(account: {
+  payouts_enabled?: boolean;
+  capabilities?: { transfers?: string };
+}): boolean {
+  return (
+    account.payouts_enabled === true &&
+    account.capabilities?.transfers === 'active'
+  );
+}
+
+/**
+ * One row per item on Stripe's page. The charge must equal the order total, so if the rows
+ * don't add up (or there are too many for one page) the order is shown as a single row.
+ */
+export function checkoutLines(
+  input: Parameters<PaymentProvider['createCheckout']>[0],
+) {
+  const currency = input.amount.currency.toLowerCase();
+  const row = (name: string, unitAmount: number, quantity: number) => ({
+    quantity,
+    price_data: {
+      currency,
+      unit_amount: unitAmount,
+      product_data: { name },
+    },
+  });
+  const lines = input.lines ?? [];
+  const sum = lines.reduce((n, l) => n + l.unitAmountMinor * l.quantity, 0);
+  if (
+    lines.length === 0 ||
+    lines.length > 100 ||
+    sum !== input.amount.amountMinor
+  ) {
+    return [row(`ECO order ${input.orderNumber}`, input.amount.amountMinor, 1)];
+  }
+  return lines.map((l) => row(l.name, l.unitAmountMinor, l.quantity));
 }

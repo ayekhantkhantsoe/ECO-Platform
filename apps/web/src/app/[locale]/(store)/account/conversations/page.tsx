@@ -1,5 +1,28 @@
-import { PagePlaceholder } from '@/components/layout/page-placeholder';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
 
-export default function ConversationsPage() {
-  return <PagePlaceholder titleKey="conversations" specRef="§2 sitemap" />;
+import { RequestList } from '@/components/conversations/request-list';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('conversations');
+  return { title: t('title'), robots: { index: false } };
+}
+
+export default async function ConversationsPage() {
+  const t = await getTranslations('conversations');
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[28px] leading-9 font-semibold">{t('title')}</h1>
+      </div>
+      <Suspense
+        fallback={
+          <div aria-hidden className="h-64 animate-pulse rounded-xl bg-muted" />
+        }
+      >
+        <RequestList side="customer" />
+      </Suspense>
+    </div>
+  );
 }

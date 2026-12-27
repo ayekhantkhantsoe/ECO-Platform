@@ -6,8 +6,8 @@ import type { Currency } from './money.js';
 import type { FulfillmentStatus, PaymentStatus } from './status.js';
 
 /**
- * Flat delivery fee per shop, VAT included (decision M3). One platform-wide amount for now:
- * a per-shop fee and free-delivery threshold arrive with shop settings.
+ * Flat delivery fee per shop, VAT included (decision M3), used by shops that have not set
+ * their own. See shop-settings.ts for a shop's own fee and free-delivery threshold.
  */
 export const DELIVERY_FEE_MINOR = 1500;
 
@@ -52,6 +52,8 @@ export type CheckoutGroup = {
   subtotalMinor: number;
   deliveryMinor: number;
   totalMinor: number;
+  /** The shop ships free from this subtotal; null when it never does. */
+  freeDeliveryOverMinor: number | null;
 };
 
 /** What the customer is about to pay, calculated by the server (spec S5 review panel). */
@@ -86,6 +88,10 @@ export type ShopOrderView = {
   deliveryMinor: number;
   totalMinor: number;
   items: OrderItemView[];
+  /** Delivered and still inside the return window: the last day a return can be requested. */
+  returnableUntil: string | null;
+  /** Set when the shop cancelled this part and the money was sent back. */
+  cancelReason: string | null;
 };
 
 /** Payment and fulfilment are separate tracks and never share one badge (spec S5). */
@@ -129,6 +135,11 @@ export type SellerOrderView = {
   currency: Currency;
   address: AddressLike;
   items: OrderItemView[];
+  /** ECO's commission on the items, less what returns gave back. */
+  commissionMinor: number;
+  /** What the shop earns: the total less commission and refunds. */
+  earningsMinor: number;
+  cancelReason: string | null;
 };
 
 /** Forward steps a seller can take (cancel and refund come with returns, M8). */
@@ -173,3 +184,9 @@ export type AdminOrderView = OrderView & {
     phone: string | null;
   };
 };
+
+/** A shop cancels a paid order it cannot fulfil; the customer is told why. */
+export const cancelShopOrderSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+});
+export type CancelShopOrderInput = z.infer<typeof cancelShopOrderSchema>;

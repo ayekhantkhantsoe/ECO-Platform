@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Link } from '@/i18n/navigation';
 import { useCart, type BagError } from '@/lib/cart/cart-provider';
 import { formatPrice } from '@/lib/localized';
 import { cn } from '@/lib/utils';
@@ -180,6 +181,16 @@ export function PurchasePanel({
                 ? t('choose', { option: optionLabel(missing).toLowerCase() })
                 : t('addToBag')}
         </Button>
+        {variant && variant.stockStatus !== 'OUT_OF_STOCK' ? (
+          <Button asChild variant="outline" className="w-full">
+            <Link
+              href={`/account/conversations/new?variant=${variant.id}&qty=${quantity}`}
+              prefetch={false}
+            >
+              {t('negotiate')}
+            </Link>
+          </Button>
+        ) : null}
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {t(`errors.${error}`)}

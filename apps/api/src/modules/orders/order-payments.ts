@@ -67,7 +67,15 @@ export class OrderPayments {
         currency: true,
         paymentStatus: true,
         createdAt: true,
+        deliveryMinor: true,
         user: { select: { email: true } },
+        shopOrders: {
+          select: {
+            items: {
+              select: { name: true, unitPriceMinor: true, quantity: true },
+            },
+          },
+        },
       },
     });
     if (!order) throw new NotFoundException();
@@ -92,10 +100,11 @@ export class OrderPayments {
       orderNumber: order.number,
       amount: money(order.totalMinor, order.currency),
       customerEmail: order.user.email ?? undefined,
+      lines: paymentLines(order, lang),
       successUrl: `${origin}/${lang}/account/orders/${order.id}?paid=1`,
       cancelUrl: `${origin}/${lang}/checkout/pay/${order.id}`,
       // The page is the same for the same order and language, so repeats reuse it.
-      idempotencyKey: `checkout-${order.id}-${lang}`,
+      idempotencyKey: `checkout-v2-${order.id}-${lang}`,
     });
   }
 
@@ -106,6 +115,13 @@ export class OrderPayments {
 
   /** Applies a verified webhook. Safe to receive the same event many times. */
   async handle(event: PaymentEvent): Promise<void> {
+    if (event.type === 'account') {
+      await this.prisma.shop.updateMany({
+        where: { stripeAccountId: event.accountId },
+        data: { payoutsEnabled: event.payoutsEnabled },
+      });
+      return;
+    }
     if (event.type !== 'paid') return;
 
     const order = await this.prisma.order.findUnique({
@@ -129,7 +145,11 @@ export class OrderPayments {
 
     const { count } = await this.prisma.order.updateMany({
       where: { id: event.orderId, paymentStatus: 'REQUIRES_PAYMENT' },
-      data: { paymentStatus: 'SUCCEEDED', paidAt: new Date() },
+      data: {
+        paymentStatus: 'SUCCEEDED',
+        paidAt: new Date(),
+        providerPaymentId: event.providerPaymentId,
+      },
     });
     if (count === 1) {
       void this.emails.orderPaid(event.orderId);
@@ -150,4 +170,34 @@ export class OrderPayments {
     }
     // Already paid: the same event arrived twice. Nothing to do.
   }
+}
+
+/** The rows Stripe lists: each item, then delivery. */
+function paymentLines(
+  order: {
+    deliveryMinor: number;
+    shopOrders?: {
+      items: { name: unknown; unitPriceMinor: number; quantity: number }[];
+    }[];
+  },
+  lang: string,
+) {
+  const lines = (order.shopOrders ?? []).flatMap((s) =>
+    s.items.map((i) => {
+      const name = i.name as Record<string, string | undefined>;
+      return {
+        name: name[lang] ?? name.en ?? 'Item',
+        unitAmountMinor: i.unitPriceMinor,
+        quantity: i.quantity,
+      };
+    }),
+  );
+  if (order.deliveryMinor > 0) {
+    lines.push({
+      name: lang === 'ar' ? 'التوصيل' : 'Delivery',
+      unitAmountMinor: order.deliveryMinor,
+      quantity: 1,
+    });
+  }
+  return lines;
 }

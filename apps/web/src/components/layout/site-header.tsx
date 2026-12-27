@@ -1,3 +1,4 @@
+import { HeaderSearchInput } from '@/components/layout/header-search-input';
 import { Search, User } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Suspense } from 'react';
@@ -46,9 +47,7 @@ export function SiteHeader() {
               aria-hidden
               className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
             />
-            <input
-              name="q"
-              type="search"
+            <HeaderSearchInput
               placeholder={t('searchPlaceholder')}
               className="h-12 w-full rounded-md border border-input bg-card ps-11 pe-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />

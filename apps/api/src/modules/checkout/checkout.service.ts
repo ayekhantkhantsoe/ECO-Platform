@@ -1,5 +1,7 @@
 import {
-  DELIVERY_FEE_MINOR,
+  COMMISSION_RATE_BPS,
+  commissionFor,
+  deliveryFeeFor,
   isDeliveryCountry,
   MIN_CHARGE_MINOR,
   type CheckoutGroup,
@@ -47,6 +49,8 @@ const CART_SELECT = {
               name: true,
               status: true,
               ownerId: true,
+              deliveryFeeMinor: true,
+              freeDeliveryOverMinor: true,
             },
           },
         },
@@ -162,6 +166,8 @@ export class CheckoutService {
                     unitPriceMinor: l.unitPriceMinor,
                     quantity: l.quantity,
                     lineTotalMinor: l.lineTotalMinor,
+                    commissionRateBps: COMMISSION_RATE_BPS,
+                    commissionMinor: commissionFor(l.lineTotalMinor),
                   })),
                 },
               })),
@@ -212,6 +218,7 @@ export class CheckoutService {
     });
 
     const groups = new Map<string, Group>();
+    const fees = new Map<string, number | null>();
     for (const row of rows) {
       const shop = row.variant.product.shop;
       let group = groups.get(shop.id);
@@ -222,7 +229,9 @@ export class CheckoutService {
           subtotalMinor: 0,
           deliveryMinor: 0,
           totalMinor: 0,
+          freeDeliveryOverMinor: shop.freeDeliveryOverMinor ?? null,
         };
+        fees.set(shop.id, shop.deliveryFeeMinor ?? null);
         groups.set(shop.id, group);
       }
       group.lines.push(toLine(row, userId));
@@ -234,7 +243,13 @@ export class CheckoutService {
         (sum, l) => sum + l.lineTotalMinor,
         0,
       );
-      group.deliveryMinor = DELIVERY_FEE_MINOR;
+      group.deliveryMinor = deliveryFeeFor(
+        {
+          deliveryFeeMinor: fees.get(group.shop.id) ?? null,
+          freeDeliveryOverMinor: group.freeDeliveryOverMinor,
+        },
+        group.subtotalMinor,
+      );
       group.totalMinor = group.subtotalMinor + group.deliveryMinor;
       if (group.lines.some((l) => l.issue)) canPlace = false;
     }
@@ -284,11 +299,11 @@ function toLine(row: CartRow, userId: string): Line {
 }
 
 /** ECO-3F9A21C4: short, easy to read out, unique by constraint. */
-function orderNumber(): string {
+export function orderNumber(): string {
   return `ECO-${randomBytes(4).toString('hex').toUpperCase()}`;
 }
 
-function snapshot(a: {
+export function snapshot(a: {
   recipient: string;
   phone: string;
   countryCode: string;

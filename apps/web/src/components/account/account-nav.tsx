@@ -10,6 +10,7 @@ const ITEMS = [
   { href: '/account/profile', key: 'profile' },
   { href: '/account/addresses', key: 'addresses' },
   { href: '/account/orders', key: 'orders' },
+  { href: '/account/returns', key: 'returns' },
   { href: '/account/conversations', key: 'conversations' },
   { href: '/account/group-buys', key: 'groupBuys' },
   { href: '/account/gifts', key: 'gifts' },

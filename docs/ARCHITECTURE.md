@@ -71,11 +71,10 @@ quotes + staff inbox → boards/assisted requests → campaigns/refunds → gift
   hidden shop show as `UNAVAILABLE`.
 - `Role` gains `SELLER`. `STAFF`/`ADMIN` stay ECO's own team.
 - Product cards, product detail and bag lines carry `shop: ShopRef` ("Sold by …"). `CartView.groups`
-  lists active bag lines per shop with each shop's subtotal; delivery per shop is not priced until
-  open question 3 (who delivers) is answered. `/shops/<slug>` is the shop's own product list
+  lists active bag lines per shop with each shop's subtotal; each shop's delivery fee is
+  added at checkout (see Shop settings below). `/shops/<slug>` is the shop's own product list
   (`?shop=<slug>` on the list API).
-- Not built yet (waiting on the open questions in the decision log): seller sign-up and shop
-  settings, seller product management, admin approval, commission, payouts (Stripe Connect), shop team members.
+- Not built yet: shop team members (v2, decision M7).
 
 **Catalog and bag**
 
@@ -129,7 +128,7 @@ Photos upload straight from the browser to a public Supabase Storage bucket usin
 
 ## Becoming a seller
 
-A customer applies at `/account/sell` (shop name, individual or company, phone, optional trade licence number, categories, 3–5 example products, acceptance of the prohibited-items rules). The API creates their `Shop` as `PENDING` plus a `SellerApplication`. Staff review at `/admin/sellers`: **approve** makes the shop `ACTIVE`, stores the approved categories in `Shop.allowedCategoryIds` and turns a `CUSTOMER` into a `SELLER`; **reject** closes the shop and records a reason, and the applicant can fix and resubmit. Anyone may apply (decision M1); Stripe Connect handles identity checks later. Not built yet: Stripe onboarding, restricting products to the approved categories, product review before going live, and reporting; per decision M4 products currently go live straight away.
+A customer applies at `/account/sell` (shop name, individual or company, phone, optional trade licence number, categories, 3–5 example products, acceptance of the prohibited-items rules). The API creates their `Shop` as `PENDING` plus a `SellerApplication`. Staff review at `/admin/sellers`: **approve** makes the shop `ACTIVE`, stores the approved categories in `Shop.allowedCategoryIds` and turns a `CUSTOMER` into a `SELLER`; **reject** closes the shop and records a reason, and the applicant can fix and resubmit. Anyone may apply (decision M1); Stripe Connect handles identity checks later. Stripe onboarding is under Seller payouts below. Not built yet: restricting products to the approved categories, product review before going live, and reporting; per decision M4 products currently go live straight away.
 
 ## Seller products
 
@@ -147,7 +146,7 @@ Two separate tracks, never one badge: `Order.paymentStatus` (REQUIRES_PAYMENT �
 
 **Payment is a stand-in for now.** `POST /orders/:id/test-pay` marks an order paid; it is on outside production and controlled by `ALLOW_TEST_PAYMENTS`. Stripe replaces it: the payment form creates a PaymentIntent through the `PaymentProvider` adapter and only a verified webhook may set `SUCCEEDED`.
 
-Not built yet: commission snapshot (M2), payouts (M5), returns and refunds (M8), per-shop delivery settings, seller cancel.
+Delivery fees, commission, seller cancel and payouts are described at the end of this file.
 
 ## Home page and navigation
 
@@ -165,6 +164,39 @@ Two shared UI pieces came with it. `NavLink` (`components/layout/nav-link.tsx`) 
 
 **Staff orders.** `GET /admin/orders` (search by order number, customer email or name; payment filter; 25 per page) and `GET /admin/orders/:id` for STAFF/ADMIN, shown at `/admin/orders` and `/admin/orders/<id>`. Read only: cancelling and refunding a paid order belong to returns and refunds (M8). The customer's receipt and the staff view share `OrderBody`.
 
+**Returns and refunds (M8).** A customer can return items from a shop's part of an order that is delivered, paid and still inside 7 days of delivery (`RETURN_WINDOW_DAYS`; `ShopOrder.deliveredAt` is set when the shop marks it delivered). Four reasons: faulty, wrong item and not as described are the seller's fault (the shop pays return shipping); change of mind is the customer's (the customer pays). `POST /returns` takes `shopOrderId`, reason, a note and item quantities; quantities already used by an open or refunded return are not available again (checked in a Serializable transaction). Status path: `REQUESTED` → shop approves (`APPROVED`) or rejects (`REJECTED`, note required) → when the shop confirms the items are back (`POST /seller/returns/:id/received`) the return becomes `REFUNDED`. The customer can cancel while `REQUESTED` or `APPROVED`; a `REJECTED` return can be escalated (`DISPUTED`, note required) and STAFF/ADMIN settle it with `POST /admin/returns/:id/resolve` (`REFUND`, or `UPHOLD` which closes it; note required). Every move is one conditional update from the status that was read, so repeated clicks do nothing twice. **The refund** is the price of the returned items, plus the shop's delivery fee when the reason is the seller's fault and the whole shop order goes back. It is sent through `PaymentProvider.refund` with the idempotency key `return-<id>` _before_ the status changes, so a failed call (502 `REFUND_FAILED`) leaves the return `APPROVED` and a retry cannot refund twice. `Order.providerPaymentId` (stored by the webhook) is what the refund targets; an order paid with the labelled test payment has none, so the return is recorded as refunded without a provider call and the UI says no card was charged. Emails (en/ar): new request and dispute go to the shop owner; approved, rejected, refunded and closed go to the customer. Pages: `/account/returns` (list, `/new/<shopOrderId>` form, `/<id>` detail with cancel and escalate), `/account/shop/returns` (and `/<id>` to approve, reject or confirm receipt), `/admin/returns` (and `/<id>` for the decision). When the shop confirms receipt it can put the items back on sale (`restock`), and the refund gives back the matching commission. A rejected return can no longer be escalated once the shop has been paid (`409 PAID_OUT`). Known limits: a shop that never answers is not timed out, and staff cannot set a custom refund amount.
+
 ## Card payment (Stripe Checkout)
 
-The customer pays on Stripe's hosted page, so ECO never touches card data and `apps/web` holds no Stripe key. `POST /orders/:id/checkout-session` (owner only, unpaid, not expired) asks the `PaymentProvider` for a page with return links in the customer's language and returns its address; the web action redirects there. **Only the webhook marks an order paid:** `POST /payments/webhooks/stripe` verifies the signature against the raw body (`STRIPE_WEBHOOK_SECRET`), and `OrderPayments.handle` flips the order with a conditional update (`REQUIRES_PAYMENT` → `SUCCEEDED`), so receiving the same event twice does nothing. It refuses to mark an order paid when the amount differs. A payment that arrives after the order was cancelled (expired) is refunded automatically (idempotency key `late-<orderId>`). The page the customer returns to shows a "confirming" note until the webhook lands. `GET /payments/options` tells the pay page whether card payment (both Stripe keys set) and the labelled test payment are on. Locally: `stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed --forward-to localhost:4000/api/payments/webhooks/stripe`.
+The customer pays on Stripe's hosted page, so ECO never touches card data and `apps/web` holds no Stripe key. `POST /orders/:id/checkout-session` (owner only, unpaid, not expired) asks the `PaymentProvider` for a page with return links in the customer's language and returns its address; the web action redirects there. **Only the webhook marks an order paid:** `POST /payments/webhooks/stripe` verifies the signature against the raw body (`STRIPE_WEBHOOK_SECRET`), and `OrderPayments.handle` flips the order with a conditional update (`REQUIRES_PAYMENT` → `SUCCEEDED`), so receiving the same event twice does nothing. It refuses to mark an order paid when the amount differs. A payment that arrives after the order was cancelled (expired) is refunded automatically (idempotency key `late-<orderId>`). The page the customer returns to shows a "confirming" note until the webhook lands. `GET /payments/options` tells the pay page whether card payment (both Stripe keys set) and the labelled test payment are on. Locally: `stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed --forward-to localhost:4000/api/payments/webhooks/stripe` (add `account.updated` to the list for seller payouts). Stripe's page lists each item and the delivery fee; if the rows do not add up to the order total it shows one row instead.
+
+## Shop settings (M3)
+
+A shop owner sets a flat delivery fee (AED 0–100) and an optional free-delivery threshold at `/account/shop/settings` (`GET/PUT /seller/shop/settings`). Without a setting the platform default (AED 15) applies. Checkout works the fee out per shop with `deliveryFeeFor`; orders already placed keep what they were charged.
+
+## Commission (M2)
+
+10% of the item price, never of delivery. The rate is a constant (`COMMISSION_RATE_BPS` in `packages/shared/src/commission.ts`), not yet an admin setting. Each `OrderItem` stores the rate and amount at purchase. A refund gives back commission in proportion, using a running total so several partial returns never drift by rounding.
+
+## Seller cancel
+
+A shop can cancel its part of a paid order while it is `UNFULFILLED` or `PACKING` (`POST /seller/orders/:id/cancel`, reason required). The customer gets the items and delivery back (idempotency key `cancel-<shopOrderId>`), stock returns and they are emailed. If the refund call fails the order goes back to its old status (`502 REFUND_FAILED`).
+
+## Seller payouts (M1, M5)
+
+- **Account.** An active shop starts at `/account/shop/payouts`; `POST /seller/shop/payouts/onboarding` creates a Stripe connected account once and returns Stripe's onboarding link. `account.updated` (and a check when the page is opened) sets `Shop.payoutsEnabled`.
+- **Payout job.** Hourly. A shop order is paid when it is `DELIVERED` for more than 7 days, was paid by card, has no open return (a rejected one also holds it for 7 days so it can be escalated) and the shop can receive money. Amount = shop total − refunds − net commission. The order is claimed (`paidOutAt`) before the transfer; the transfer uses `source_transaction` and the key `payout-<shopOrderId>`; a failure releases the claim.
+- **Before live use.** Stripe limits Connect for UAE platforms. Its Express docs say UAE platforms cannot self-serve Express accounts (contact sales), and its UAE support article lists only Custom accounts, requires a UAE trade licence (so no unlicensed individuals) and does not allow the platform to be liable for connected accounts' losses. This conflicts with decision M1 and must be confirmed with Stripe. `STRIPE_CONNECT_ACCOUNT_TYPE` (`express` or `custom`) switches the account kind, but that alone may not be enough.
+- **Known limits.** Chargebacks after a payout are not handled. If the API stops between claiming and transferring, the order stays claimed with no transfer id and needs a person. Retrying a transfer whose answer was lost is only protected for as long as Stripe keeps the idempotency key (24 hours).
+
+## Staff records
+
+Staff actions (hide/restore product, suspend/reactivate shop, approve/reject seller, settle a return) are recorded with who and when and shown at `/admin/audit`. `/admin/refunds` lists refunded returns and shop cancellations; `/admin/customers` lists customers with their paid orders.
+
+## Offers and requests (F01, F07)
+
+A customer asks one shop for a better price: **Negotiate a deal** (one item, from the product page) or **Make a bundle offer** (two or more lines of one shop, from the bag). The shop answers in `/account/shop/inbox`; staff can only read (`/admin/inbox`). This differs from spec S8, which assumed ECO staff write the quotes.
+
+- `RequestThread` holds the requested items, `RequestMessage` the chat (a customer message may carry a counter-offer, which turns down the open quote), `Quote` one immutable version per shop offer. A new version supersedes the open one.
+- A quote can be accepted for 24 hours. Accepting takes the stock and creates an ordinary unpaid order at the quoted prices, so the 30-minute payment window, Stripe, commission, returns and payouts apply unchanged. A repeated click returns the same order. If that order expires unpaid, the quote shows as expired and the shop can send another.
+- Not built: attachments, live updates (reload to see new messages), Find It for Me and Shop My Budget, unread markers and assignees.
